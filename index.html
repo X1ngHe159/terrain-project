@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>选题 4 · 程序化地形</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+
+  <div id="panel">
+    <h1>程序化地形 · 参数面板</h1>
+    <p class="tip">拖动/输入即时显示数值 · 改动在点击「重新生成地形」后生效</p>
+
+    <div class="row">
+      <label for="seed">种子 seed <span class="val" id="seedVal">1</span></label>
+      <input type="number" id="seed" value="1" min="0" step="1" />
+    </div>
+
+    <div class="row">
+      <label for="template">地形模板 <span class="val" id="templateVal">群岛</span></label>
+      <select id="template">
+        <option value="none">默认群岛（噪声生成）</option>
+        <option value="china">中国大陆（东亚大陆）</option>
+        <option value="japan">日本列岛</option>
+        <option value="alps">阿尔卑斯山区</option>
+        <option value="rockies">北美落基山与大平原</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label for="templateWeightNum" title="0% = 不使用模板（纯噪声群岛地形）；100% = 完全按模板的宏观格局生成；中间值为两者混合">模板权重 <span class="val" id="templateWeightVal">100%</span></label>
+      <div class="sliderline">
+        <input type="range" id="templateWeight" min="0" max="100" step="1" value="100" />
+        <input type="number" id="templateWeightNum" class="num" data-for="templateWeight" min="0" max="100" step="1" value="100" aria-label="模板权重数值输入（百分比）" />
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="octavesNum" title="噪声叠加的层数：层数越多，山体细节越丰富（生成略慢）；层数越少越平滑">细节层数 <span class="val" id="octVal">5</span></label>
+      <div class="sliderline">
+        <input type="range" id="octaves" min="1" max="8" step="1" value="5" />
+        <input type="number" id="octavesNum" class="num" data-for="octaves" min="1" max="8" step="1" value="5" aria-label="细节层数数值输入" />
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="frequencyNum" title="地形起伏的密集程度：数值越大，山峦沟壑越密集细碎；数值越小，地貌越开阔舒缓">地貌密度 <span class="val" id="freqVal">0.0045</span></label>
+      <div class="sliderline">
+        <input type="range" id="frequency" min="0.002" max="0.040" step="0.0005" value="0.0045" />
+        <input type="number" id="frequencyNum" class="num" data-for="frequency" min="0.002" max="0.040" step="0.0005" value="0.0045" aria-label="地貌密度数值输入" />
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="heightScaleNum">高度缩放 <span class="val" id="hVal">130</span></label>
+      <div class="sliderline">
+        <input type="range" id="heightScale" min="10" max="200" step="1" value="130" />
+        <input type="number" id="heightScaleNum" class="num" data-for="heightScale" min="10" max="200" step="1" value="130" aria-label="高度缩放数值输入" />
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="snowLineNum">雪线 <span class="val" id="snowVal">91</span></label>
+      <div class="sliderline">
+        <input type="range" id="snowLine" min="-40" max="220" step="1" value="91" />
+        <input type="number" id="snowLineNum" class="num" data-for="snowLine" min="-40" max="220" step="1" value="91" aria-label="雪线数值输入" />
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="waterLevelNum">水位 <span class="val" id="waterVal">0.0</span></label>
+      <div class="sliderline">
+        <input type="range" id="waterLevel" min="-10" max="25" step="0.5" value="0" />
+        <input type="number" id="waterLevelNum" class="num" data-for="waterLevel" min="-10" max="25" step="0.5" value="0" aria-label="水位数值输入" />
+      </div>
+    </div>
+
+    <div class="row">
+        <label for="fogFarNum">雾距 <span class="val" id="fogVal">2610</span></label>
+      <div class="sliderline">
+        <input type="range" id="fogFar" min="150" max="4000" step="20" value="2610" />
+        <input type="number" id="fogFarNum" class="num" data-for="fogFar" min="150" max="4000" step="20" value="2610" aria-label="雾距数值输入" />
+      </div>
+    </div>
+
+    <div class="row">
+      <label for="dayTimeNum">昼夜时间 <span class="val" id="timeVal">0.34</span></label>
+      <div class="sliderline">
+        <input type="range" id="dayTime" min="0" max="1" step="0.005" value="0.34" />
+        <input type="number" id="dayTimeNum" class="num" data-for="dayTime" min="0" max="1" step="0.005" value="0.34" aria-label="昼夜时间数值输入" />
+      </div>
+      <label class="check"><input type="checkbox" id="autoTime" /> 自动昼夜循环</label>
+    </div>
+
+    <div class="row">
+      <label>相机模式</label>
+      <select id="camMode">
+        <option value="orbit">轨道视角</option>
+        <option value="fly">第一人称漫游</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label class="check"><input type="checkbox" id="lodDebug" /> LOD 分级调试图</label>
+      <label class="check"><input type="checkbox" id="waterOn" checked /> 水面</label>
+      <label class="check"><input type="checkbox" id="reflect" checked /> 水面倒影</label>
+    </div>
+
+    <button id="regen">重新生成地形</button>
+    <div id="pendingHint" class="pendingHint">参数已修改，点击「重新生成地形」后生效</div>
+  </div>
+
+  <div id="hud">…</div>
+  <div id="loadBadge"><span class="spin"></span><span id="loadText">生成地形中…</span></div>
+  <div id="uwOverlay"></div>
+  <div id="hint">轨道：拖拽旋转 · 滚轮缩放 ｜ 漫游：点击画面锁定鼠标，WASD 移动（W/S 沿视线方向，A/D 左右平移），Shift 疾跑，Space 升 / Ctrl(或C) 降，ESC 退出</div>
+
+  <script src="src/noise.js"></script>
+  <script src="src/camera.js"></script>
+  <script src="src/shaders.js"></script>
+  <script src="src/lights.js"></script>
+  <script src="src/templates-data.js"></script>
+  <script src="src/templates.js"></script>
+  <script src="src/terrain.js"></script>
+  <script src="src/water.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

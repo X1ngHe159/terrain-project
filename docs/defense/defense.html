@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="forest-gold">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-content-type" content="presentation" />
+<meta name="x-presentation-version" content="1.0" />
+<meta name="x-presentation-indicator" content="deck-stage .slide" />
+<title>选题4 · 程序化地形 — 期末答辩</title>
+<link rel="stylesheet" href="./_shared/fonts.css">
+<link rel="stylesheet" href="./_shared/base.css">
+<link id="theme-link" rel="stylesheet" href="./_shared/themes/forest-gold.css">
+<link rel="stylesheet" href="./_shared/animations/animations.css">
+<link rel="stylesheet" href="./_shared/decorations.css">
+<style>
+  /* ---- 页内局部样式（作用域限定在 .slide 内的子元素） ---- */
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .chips span{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:6px 16px;font-size:14px;color:var(--text-2)}
+  .col2{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:30px}
+  .col2 .card{padding:26px 30px}
+  .col2 h3{font-size:20px;margin-bottom:14px}
+  .col2 ul{margin:0;padding-left:20px;font-size:16px;line-height:1.9;color:var(--text-2)}
+  .flow{display:flex;align-items:center;gap:12px;margin-top:36px}
+  .flow .node{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 14px;text-align:center;box-shadow:var(--shadow)}
+  .flow .node .ic{font-size:30px;margin-bottom:6px}
+  .flow .node h4{font-size:15px;margin:0}
+  .flow .node p{font-size:12px;color:var(--text-3);margin:4px 0 0}
+  .flow .arr{color:var(--text-3);font-size:24px;flex-shrink:0}
+  .flow .node.hl{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent),var(--shadow)}
+  .split{display:grid;grid-template-columns:1.05fr 1fr;gap:32px;margin-top:30px;align-items:center}
+  .split img{width:100%;border-radius:var(--radius);box-shadow:var(--shadow)}
+  .split ul{margin:0;padding-left:20px;font-size:16px;line-height:2.0;color:var(--text-2)}
+  .split h3{font-size:20px;margin-bottom:10px}
+  .t{width:100%;border-collapse:collapse;font-size:16px}
+  .t th,.t td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--border)}
+  .t th{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-3);font-weight:600}
+  .t td.num,.t th.num{font-variant-numeric:tabular-nums;text-align:right}
+  .gg{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:170px;gap:14px;margin-top:26px}
+  .gg .cell{border-radius:var(--radius);overflow:hidden;position:relative;box-shadow:var(--shadow);background:var(--surface-2)}
+  .gg .cell img{width:100%;height:100%;object-fit:cover;display:block}
+  .gg .cell span{position:absolute;inset:auto 0 0 0;padding:10px 14px;color:#fff;font-size:13px;font-weight:500;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+  .gg .c1{grid-column:span 3;grid-row:span 2}
+  .gg .c2{grid-column:span 3}
+  .gg .c3{grid-column:span 2}
+  .gg .c4{grid-column:span 2}
+  .gg .c5{grid-column:span 2}
+  .toc-list{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:44px;max-width:1200px}
+  .toc-list .item{display:flex;gap:18px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow)}
+  .toc-list .num{font-size:34px;font-weight:800;color:var(--accent);line-height:1}
+  .toc-list h3{font-size:20px;margin:0 0 6px}
+  .toc-list p{margin:0;font-size:14px;color:var(--text-3)}
+  .divider-list{display:flex;gap:14px;margin-top:26px}
+  .divider-list span{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);border-radius:999px;padding:8px 18px;font-size:15px;font-weight:600}
+</style>
+</head>
+<body data-themes="forest-gold" data-theme-base="./_shared/themes/">
+<deck-stage width="1920" height="1080">
+
+  <!-- 1 封面 -->
+  <section class="slide" data-deck-label="封面" style="background:linear-gradient(rgba(8,14,10,.55),rgba(8,14,10,.7)),url('assets/01-overview.png') center/cover;">
+    <p class="kicker" style="color:#e8d9a8">计算机图形学 · 期末项目答辩 · 选题 4</p>
+    <h1 class="h1 anim-blur-in" data-anim="blur-in" style="color:#fff;font-size:96px">程序化地形</h1>
+    <p class="lede" style="color:rgba(255,255,255,.85)">Simplex 噪声 → 分块 LOD → 平面反射 —— 浏览器里的可漫游岛屿</p>
+    <p style="color:rgba(255,255,255,.6);margin-top:28px;font-size:15px">原生 WebGL 2.0 · 无 Three.js · 无构建步骤</p>
+    <div class="deck-footer"><span class="dim2" style="color:rgba(255,255,255,.6)">第 16 周 · 现场演示</span><span class="slide-number" data-current="1" data-total="15"></span></div>
+    <div class="notes">开场 30 秒：直接从公网 URL 打开项目，展示整体画面——一座由噪声程序化生成的岛屿。强调"纯手写 WebGL2、零依赖"，然后进入目录。</div>
+  </section>
+
+  <!-- 2 目录 -->
+  <section class="slide" data-deck-label="目录">
+    <p class="kicker">Agenda</p>
+    <h2 class="h2">今天讲四件事</h2>
+    <div class="toc-list anim-stagger-list" data-anim-target>
+      <div class="item"><div class="num">01</div><div><h3>选题与要求</h3><p>选题 4 的必做 / 选做对照，知识点覆盖的教材章节</p></div></div>
+      <div class="item"><div class="num">02</div><div><h3>高度场生成</h3><p>Simplex 噪声、ridged 山脊、域扭曲与热力侵蚀</p></div></div>
+      <div class="item"><div class="num">03</div><div><h3>渲染与交互</h3><p>高度/坡度着色、水面平面反射、昼夜循环、LOD + geomorphing</p></div></div>
+      <div class="item"><div class="num">04</div><div><h3>性能与总结</h3><p>分块剔除基准数据、分工与已知问题</p></div></div>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="2" data-total="15"></span></div>
+    <div class="notes">一句话预告：先讲"山是怎么长出来的"，再讲"怎么画得好看、跑得流畅"。</div>
+  </section>
+
+  <!-- 3 选题对照 -->
+  <section class="slide" data-deck-label="选题与要求">
+    <p class="kicker">01 · 选题与要求</p>
+    <h2 class="h2">必做 5 项、选做 3 项，全部落地</h2>
+    <div class="col2">
+      <div class="card anim-fade-up" data-anim="fade-up">
+        <h3>✅ 必做（课程说明书 · 选题 4）</h3>
+        <ul>
+          <li>高度场生成：Simplex 噪声，种子可换</li>
+          <li>高度 / 坡度着色：沙滩→草地→岩壁→雪线</li>
+          <li>顶点法线 + Blinn-Phong 光照</li>
+          <li>漫游相机：轨道 + 第一人称自由飞行（六自由度视角局部轴 / 平滑加减速 / 地形碰撞 / 水下效果）</li>
+          <li>雾效 + 程序化天空 / 太阳 / 星空</li>
+        </ul>
+      </div>
+      <div class="card anim-fade-up" data-anim="fade-up">
+        <h3>⭐ 选做（全部实现）</h3>
+        <ul>
+          <li>水面：三组长涌浪 + 五组短波 + 镜像相机平面反射 + 岸线浪花</li>
+          <li>昼夜循环：太阳方位 / 色温 / 天空色随时间插值</li>
+          <li>LOD：16×16 分块 4 级细分 + 视锥剔除 + geomorphing</li>
+        </ul>
+        <div class="chips"><span>提前完成</span><span>超出必做要求</span></div>
+      </div>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="3" data-total="15"></span></div>
+    <div class="notes">对照课程说明书逐条打勾。强调选做三项全做了，其中反射 Pass 和 geomorphing 是超出工作量的部分。</div>
+  </section>
+
+  <!-- 4 章节页：高度场 -->
+  <section class="slide deco-soft-gradient" data-deck-label="章节：高度场生成">
+    <p class="kicker">Part 02</p>
+    <h1 class="h1" style="font-size:88px">高度场生成</h1>
+    <p class="lede">一座岛的"地质"：从一维噪声到可用的高度网格</p>
+    <div class="divider-list">
+      <span>Simplex 噪声</span><span>Ridged Multifractal</span><span>域扭曲</span><span>热力侵蚀</span>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="4" data-total="15"></span></div>
+    <div class="notes">过渡：先讲地形本体怎么生成——这是 Ch10 程序化方法的核心考点。</div>
+  </section>
+
+  <!-- 5 生成管线 -->
+  <section class="slide" data-deck-label="高度场生成管线">
+    <p class="kicker">02 · 高度场生成</p>
+    <h2 class="h2">五步噪声管线，从海盆到山脊</h2>
+    <div class="flow anim-stagger-list" data-anim-target>
+      <div class="node"><div class="ic">🎲</div><h4>Simplex 噪声</h4><p>seed 洗牌置换表，种子可换</p></div>
+      <div class="arr">→</div>
+      <div class="node"><div class="ic">🌀</div><h4>域扭曲</h4><p>低频噪声弯曲山脊，去网格感</p></div>
+      <div class="arr">→</div>
+      <div class="node"><div class="ic">🗺️</div><h4>岛屿遮罩</h4><p>低频大陆噪声 × 径向衰减</p></div>
+      <div class="arr">→</div>
+      <div class="node hl"><div class="ic">⛰️</div><h4>Ridged 山脊</h4><p>1-|n|² 加权反馈，峰尖锐脊连续</p></div>
+      <div class="arr">→</div>
+      <div class="node"><div class="ic">🪨</div><h4>热力侵蚀</h4><p>talus 阈值 + 四邻居分摊，稳定不震荡</p></div>
+    </div>
+    <div class="card mt-l" style="padding:20px 26px">
+      <p style="font-size:15px;color:var(--text-2);margin:0">最终高度 <b>relief = 0.20 + 0.34·hills + 0.55·rid<sup>2.2</sup>·mmask + 0.12·rid·mmask + 0.10·rid₂ + 0.06·rid₃ + 0.045·detail</b>，乘陆地遮罩后与海床 −0.34 连续过渡；量纲统一：水位 0 / 峰 ≈ 0.8 / 海底 −0.34。</p>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="5" data-total="15"></span></div>
+    <div class="notes">抽问重点：①为什么用 ridged multifractal 而不是普通 fBm——普通 fBm 峰是宽平顶，1-|n| 配权重反馈才有尖锐山脊；②热力侵蚀为什么分摊给四个邻居各 1/4——只给最低邻居会过冲震荡。</div>
+  </section>
+
+  <!-- 6 形态效果 -->
+  <section class="slide" data-deck-label="山体形态效果">
+    <p class="kicker">02 · 高度场生成</p>
+    <h2 class="h2">v1.3：超大世界 + 山体/着色精修，告别"圆包"</h2>
+    <div class="split">
+      <img src="assets/v11-alpine.png" alt="近景山体：岩壁与雪线">
+      <ul class="anim-fade-up" data-anim="fade-up">
+        <li><b>形态</b>：三级山脊 + 岩壁阈值 0.45，侵蚀 talus 抬高消除台阶感</li>
+        <li><b>v1.3 放大</b>：世界 400→2000m（面积 ×25 / 体积 ×125），分辨率 1280²</li>
+        <li><b>v1.3 着色</b>：谷地 AO + 细节微法线 + 岩壁层理 + 草斑 + 湿沙 + 云影</li>
+        <li><b>按距离分级</b>：AO/微法线只在近景启用，远景自动跳过省算力</li>
+        <li>离线探针验证：maxStep 12.1m/cell，陡坡格子占比 4.6%</li>
+      </ul>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="6" data-total="15"></span></div>
+    <div class="notes">讲迭代过程：v1.0 评审发现山体像"馒头"，我们用 tools/probe-height.mjs 离线探针快速迭代高度函数（不用开浏览器），加高频山脊刻痕后轮廓立体了。</div>
+  </section>
+
+  <!-- 7 章节页：渲染 -->
+  <section class="slide deco-soft-gradient" data-deck-label="章节：渲染与交互">
+    <p class="kicker">Part 03</p>
+    <h1 class="h1" style="font-size:88px">渲染与交互</h1>
+    <p class="lede">让山看起来像山：着色、反射、昼夜与流畅的漫游</p>
+    <div class="divider-list">
+      <span>高度/坡度着色</span><span>平面反射 FBO</span><span>昼夜循环</span><span>LOD + Geomorphing</span>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="7" data-total="15"></span></div>
+    <div class="notes">过渡：地形有了，接下来是让它"好看且流畅"——三块内容：着色、水面反射、LOD。</div>
+  </section>
+
+  <!-- 8 水面反射 -->
+  <section class="slide" data-deck-label="水面与平面反射">
+    <p class="kicker">03 · 渲染</p>
+    <h2 class="h2">镜像相机反射 Pass（Ch8 帧缓冲）</h2>
+    <div class="split">
+      <div class="anim-fade-up" data-anim="fade-up">
+        <ul>
+          <li><b>Pass 1</b>：视图矩阵左乘「绕 y=水位 的反射矩阵」得镜像相机，渲染到半分辨率 FBO</li>
+          <li>反射 Pass 中 <code>uClipWater</code> discard 水下片元（等价裁剪平面）</li>
+          <li><b>Pass 2</b>：水面片元用屏幕空间 uv + 波法线扰动采样反射纹理</li>
+          <li>Fresnel：<b>0.28 + 0.72·(1−N·V)<sup>2.4</sup></b>（美术向调参，俯视也看得见倒影）</li>
+      <li>水深读 R16F 线性过滤高度图 → 深浅水渐变 + 岸边泡沫</li>
+        </ul>
+      </div>
+      <img src="assets/03-shore-reflection.png" alt="岸边倒影效果">
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="8" data-total="15"></span></div>
+    <div class="notes">抽问重点：为什么反射矩阵是"左乘"？——反射是先做镜像变换再进原视图，所以 mirror 在 view 之前，即 view × mirror。半分辨率 FBO 是性能取舍：倒影本来就被波纹扰动，降分辨率几乎看不出。</div>
+  </section>
+
+  <!-- 9 昼夜 -->
+  <section class="slide" data-deck-label="昼夜循环">
+    <p class="kicker">03 · 渲染</p>
+    <h2 class="h2">昼夜循环：一套 smoothstep 驱动全部配色</h2>
+    <div class="split">
+      <img src="assets/04-sunset.png" alt="日落" style="margin-bottom:14px">
+      <div class="anim-fade-up" data-anim="fade-up">
+        <ul>
+          <li>dayK = smoothstep(−0.12, 0.14, 太阳仰角) 是唯一驱动量</li>
+          <li>太阳色 / 环境光 / 天顶与地平线色全部随 dayK 插值</li>
+          <li>太阳仰角 ×0.70 防正午顶光过曝；夜间天空撒 hash 星点</li>
+          <li>雾色取天空地平线色 → 地平线处地形 / 水面 / 天空无缝衔接</li>
+          <li>支持自动循环 + 手动拖杆（0.25 日出 / 0.5 正午 / 0.75 日落）</li>
+        </ul>
+      </div>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="9" data-total="15"></span></div>
+    <div class="notes">现场演示点：拖动昼夜滑杆从正午拉到夜晚，展示星空出现、雾色跟着变暗——强调"一个驱动量插值所有颜色"的设计让色调永远协调。</div>
+  </section>
+
+  <!-- 10 LOD -->
+  <section class="slide" data-deck-label="LOD 与视锥剔除">
+    <p class="kicker">03 · 渲染</p>
+    <h2 class="h2">分块 LOD + 视锥剔除 + Geomorphing</h2>
+    <div class="split">
+      <div class="anim-fade-up" data-anim="fade-up">
+        <ul>
+          <li>16×16 分块、4 级 stride（1/2/4/8），距离阈值 3.5/7/14 × chunkSize</li>
+          <li>一个 VAO 装全部 chunk，分块独立索引区间</li>
+          <li>垂直裙边（3×cell）+ 4 轮邻块 LOD 钳制（相邻差 ≤1）遮 T 型裂缝</li>
+          <li><b>v1.1 新增 geomorphing</b>：每顶点存"粗一级高度"，块中心逼近升级阈值时顶点 0→1 插值，切换瞬间恰好收敛 → 无跳变</li>
+          <li><b>v1.4 新增 Worker 异步生成</b>：噪声场 + 侵蚀 + 网格数组在 Web Worker 计算，滑条调整零冻结，旧场景持续渲染异步换装；高度缩放走原始场缓存快速路径</li>
+          <li>AABB 视锥剔除；HUD 实时显示分级分布与剔除数</li>
+        </ul>
+      </div>
+      <img src="assets/06-lod-debug.png" alt="LOD 分级调试图">
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="10" data-total="15"></span></div>
+    <div class="notes">抽问重点：geomorphing 的 morph 目标为什么存「粗一级网格实际三角面的重心插值高度」而不是最近粗顶点高度或双线性？——因为粗网格把每个方格沿对角线分成两个三角面，只有按该三角面插值才能保证 morph=1 时细网格顶点恰好落在粗网格面上、切换瞬间两套网格重合（单测 tools/test-geomorph.mjs，最大偏差 ≤1e-5 m）。可现场开 LOD 分级调试图演示。</div>
+  </section>
+
+  <!-- 11 效果图集 -->
+  <section class="slide" data-deck-label="效果图集">
+    <p class="kicker">03 · 渲染</p>
+    <h2 class="h2">效果一览</h2>
+    <div class="gg anim-stagger-list" data-anim-target>
+      <div class="cell c1"><img src="assets/01-overview.png" alt="总览"><span>全岛总览 · 轨道相机</span></div>
+      <div class="cell c2"><img src="assets/03-shore-reflection.png" alt="倒影"><span>岸边倒影 · Fresnel + 泡沫</span></div>
+      <div class="cell c3"><img src="assets/04-sunset.png" alt="日落"><span>日落 · 太阳盘 + 光晕</span></div>
+      <div class="cell c4"><img src="assets/05-night.png" alt="夜色"><span>夜色 · 星空 + 环境光</span></div>
+      <div class="cell c5"><img src="assets/v11-alpine.png" alt="近景"><span>近景 · 岩壁与雪线</span></div>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="11" data-total="15"></span></div>
+    <div class="notes">快速翻过（图集页不超过 40 秒），说明每张图的机位都可由 URL 参数复现（preset 机制），方便老师课后验证。</div>
+  </section>
+
+  <!-- 12 章节：性能与总结 -->
+  <section class="slide deco-soft-gradient" data-deck-label="章节：性能与总结">
+    <p class="kicker">Part 04</p>
+    <h1 class="h1" style="font-size:88px">性能与总结</h1>
+    <p class="lede">数据说话，然后交回现场</p>
+    <div class="divider-list">
+      <span>基准测试</span><span>组内分工</span><span>已知问题</span>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="12" data-total="15"></span></div>
+    <div class="notes">过渡：最后一部分讲性能数据和分工。</div>
+  </section>
+
+  <!-- 13 性能 -->
+  <section class="slide" data-deck-label="性能基准">
+    <p class="kicker">04 · 性能</p>
+  <h2 class="h2">真实 GPU 实测：1600×900 稳定 60 FPS</h2>
+    <div class="card mt-l" style="padding:4px 12px">
+      <table class="t">
+        <thead><tr><th>配置</th><th class="num">平均 / 1% low FPS</th><th class="num">主画面三角形</th><th class="num">含反射合计</th><th class="num">绘制调用</th></tr></thead>
+        <tbody>
+          <tr><td><b>默认俯瞰</b>（LOD+剔除+反射+水面）</td><td class="num">60 / 55.1</td><td class="num">369,858</td><td class="num">591,618</td><td class="num">491</td></tr>
+          <tr><td>关闭反射 Pass</td><td class="num">60 / 54.5</td><td class="num">369,858</td><td class="num">369,858</td><td class="num">244</td></tr>
+          <tr><td>关闭水面（含反射）</td><td class="num">60 / 54.9</td><td class="num">205,120</td><td class="num">205,120</td><td class="num">243</td></tr>
+          <tr><td>近水视角 shore</td><td class="num">60 / 54.1</td><td class="num">512,058</td><td class="num">872,818</td><td class="num">462</td></tr>
+          <tr><td>中国模板 100%（DEM）</td><td class="num">60 / 54.8</td><td class="num">378,258</td><td class="num">599,338</td><td class="num">493</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--text-3);margin-top:16px">实测环境：NVIDIA GeForce RTX 4070 Laptop GPU（ANGLE Direct3D11，Chromium 无头启用 GPU），1600×900，每配置 180 帧，首帧预热不计；60 FPS 为 vsync 帧率封顶（平均帧耗时 16.67 ms），1% low 为最慢 1% 帧平均 FPS。口径：主画面三角形 = 地形 + 水面（水面 164,738）；反射 Pass 只画地形（不计水面）；含反射合计 = 主画面 + 反射 Pass 二次绘制。工具：<code>tools/bench-gpu.py</code> 可复现，数据见 <code>review/bench-gpu.json</code>。</p>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="13" data-total="15"></span></div>
+    <div class="notes">重点讲两条结论：①RTX 4070 Laptop 上 1600×900 稳定 60 FPS（vsync 封顶）、1% low 54–55 FPS，主画面约 37 万三角形、含反射合计约 59 万、约 491 次绘制调用；②关水面后主画面三角形由 369,858 降到 205,120，说明水面与反射的片元开销占比高，所以反射 FBO 用半分辨率、波法线远处趋平、AO/微法线按距离分支；软渲染 SwiftShader 相对数据仅作参考、不再用于帧率结论。</div>
+  </section>
+
+  <!-- 14 分工 -->
+  <section class="slide" data-deck-label="分工与展望">
+    <p class="kicker">04 · 总结</p>
+    <h2 class="h2">组内分工与已知问题</h2>
+    <div class="col2">
+      <div class="card anim-fade-up" data-anim="fade-up">
+        <h3>👥 分工（3 人）</h3>
+        <ul>
+          <li><b>宗嘉宁</b>（约 45%）：noise.js、terrain.js、terrain-worker.js、templates.js、templates-data.js —— 高度场、侵蚀与 DEM 模板、LOD/geomorphing、三路等价</li>
+          <li><b>杨灿</b>（2406100425，约 30%）：shaders.js、water.js、lights.js、main.js 反射 Pass —— 地形着色、光照、水面/反射、昼夜天空</li>
+          <li><b>解佳芮</b>（2406100310，约 25%）：camera.js、main.js 面板/HUD、index.html —— 漫游交互、延迟生效面板、回归与基准工具、打包交付</li>
+          <li>共同：交叉验收、答辩按模块轮转、最终提交三人确认；详见 docs/组内分工.md</li>
+        </ul>
+      </div>
+      <div class="card anim-fade-up" data-anim="fade-up">
+        <h3>🔧 已知问题与下一步</h3>
+        <ul>
+          <li>水面俯视仍偶见波向一致性 → 引入更多非整数频率</li>
+          <li>LOD 分界极端角度下仍有轻微折边 → 裙边已覆盖，可加 morph 细化</li>
+          <li>侵蚀参数未暴露到面板 → 下一版加入</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card mt-l" style="padding:18px 26px">
+      <p style="font-size:15px;margin:0;color:var(--text-2)">📦 交付物：公网 URL（现场直接运行）· 源码 zip · README（分工/要点/坑）· 开题报告 · 演示脚本 · 引用注明（Simplex 参考 Stefan Gustavson 公开实现；DEM 来源 Mapzen Terrain Tiles，见 docs/引用与许可.md）</p>
+    </div>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="14" data-total="15"></span></div>
+    <div class="notes">答辩前核对：README、docs/组内分工.md 与本页一致；每位组员准备好本模块的原理讲解（宗嘉宁备 LOD/侵蚀/模板，杨灿备反射/昼夜/着色，解佳芮备漫游/面板/基准）。</div>
+  </section>
+
+  <!-- 15 谢谢 -->
+  <section class="slide center tc" data-deck-label="谢谢">
+    <h1 class="h1" style="font-size:150px;line-height:1"><span class="gradient-text">谢谢观看</span></h1>
+    <p class="lede" style="margin-top:24px">欢迎提问 —— 现在切到公网 URL 现场演示</p>
+    <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="15" data-total="15"></span></div>
+    <div class="notes">答辩后现场演示顺序见 docs/demo-script.md：总览 → 换种子 → 第一人称 → 水下/岸边 → 昼夜 → LOD 调试 → HUD 数据。</div>
+  </section>
+
+</deck-stage>
+<script src="./_shared/runtime.js"></script>
+<script src="./_shared/echarts-theme-sync.js"></script>
+</body></html>

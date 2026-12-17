@@ -1,0 +1,8 @@
+terrain-project v1.5.2 提交版
+2026-12-16（RECTIFICATION 整改：A1–A3 正确性 · B1–B8 文档 · C1–C5 证据 · D1–D3 材料）
+入口: index.html
+文档: README.md / CHANGELOG.md / docs/开题报告.md / docs/引用与许可.md
+答辩: docs/defense/defense.html · docs/demo-script.md
+测试: tools/probe-fly.py · tools/probe-switches.py · tools/test-geomorph.mjs · tools/verify-equivalence.mjs · tools/bench-gpu.py · tools/capture-c5.py · tools/probe-height.mjs · tools/template-preview.mjs
+数据: review/bench-gpu.json · review/screenshots/c5-*.png · review/tpl-stats.json
+提交包: 见工作区根目录 terrain-project-v1.5.2-submit.zip

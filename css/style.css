@@ -1,0 +1,132 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1020; }
+
+#glcanvas { display: block; width: 100vw; height: 100vh; }
+
+#panel {
+  position: fixed; top: 12px; left: 12px; z-index: 10;
+  width: 260px; padding: 14px 16px;
+  background: rgba(12, 18, 32, 0.82); color: #e6ecf5;
+  border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
+  font: 12.5px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  backdrop-filter: blur(6px);
+  max-height: calc(100vh - 24px); overflow-y: auto;
+}
+
+#panel h1 { font-size: 13.5px; margin-bottom: 8px; font-weight: 600; color: #cfe3ff; }
+#panel .tip { font-size: 11px; line-height: 1.4; color: #8fa3bf; margin: -4px 0 9px; }
+
+.row { margin: 7px 0; }
+.row label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+.row label span.val { color: #9fd0ff; font-variant-numeric: tabular-nums; }
+.row label.check {
+  display: flex; align-items: center; gap: 6px; justify-content: flex-start;
+  margin: 6px 0 0; color: #b9c8dd; cursor: pointer;
+}
+.row label.check input { accent-color: #2b6cb0; }
+
+input[type="range"] { width: 100%; accent-color: #3d8bff; }
+input[type="number"], select {
+  width: 100%; background: #1c2638; color: #e6ecf5;
+  border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 3px 6px;
+  font: inherit;
+}
+input[type="number"]:focus, select:focus {
+  outline: none; border-color: #3d8bff; box-shadow: 0 0 0 2px rgba(61,139,255,0.28);
+}
+input[type="number"].invalid {
+  border-color: #e05d5d; box-shadow: 0 0 0 2px rgba(224,93,93,0.25);
+}
+
+/* 滑条 + 可直接键盘输入的紧凑数字框（数字框同时显示当前值） */
+.sliderline { display: flex; align-items: center; gap: 6px; }
+.sliderline input[type="range"] {
+  flex: 1 1 auto; width: auto; min-width: 0; margin: 0;
+}
+.sliderline input[type="number"] {
+  flex: 0 0 74px; width: 74px; padding: 2px 3px;
+  text-align: right; font-size: 12px; line-height: 1.35;
+  font-variant-numeric: tabular-nums; color: #9fd0ff;
+  background: #162033; border: 1px solid rgba(255,255,255,0.18);
+}
+.sliderline input[type="number"]::-webkit-inner-spin-button,
+.sliderline input[type="number"]::-webkit-outer-spin-button { opacity: 0.7; }
+
+button {
+  width: 100%; margin-top: 8px; padding: 7px 0; cursor: pointer;
+  background: #2b6cb0; color: #fff; border: none; border-radius: 6px; font-size: 12.5px;
+}
+button:hover { background: #3182ce; }
+#regen.dirty {
+  background: #c05621;
+  box-shadow: 0 0 0 2px rgba(255, 190, 100, 0.45);
+  animation: regenPulse 1.1s ease-in-out infinite;
+}
+#regen.dirty:hover { background: #dd6b20; }
+@keyframes regenPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 190, 100, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 190, 100, 0.65); }
+}
+.pendingHint {
+  display: none;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #ffcf8a;
+  text-align: center;
+}
+.pendingHint.show { display: block; }
+
+#hud {
+  position: fixed; top: 12px; right: 12px; z-index: 10;
+  color: #eaf2ff; font: 12.5px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  background: rgba(12,18,32,0.72); border: 1px solid rgba(255,255,255,0.12);
+  padding: 7px 11px; border-radius: 8px; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#hint {
+  position: fixed; bottom: 12px; left: 12px; z-index: 10;
+  color: rgba(230,236,245,0.75); font: 12px/1.5 system-ui, sans-serif;
+  background: rgba(12,18,32,0.6); padding: 6px 10px; border-radius: 8px;
+}
+
+/* 地形生成指示：Worker 异步构建时显示，旧场景保持可交互 */
+#loadBadge {
+  position: fixed; top: 12px; left: 50%; z-index: 12;
+  transform: translateX(-50%) translateY(-8px);
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(12,18,32,0.85); border: 1px solid rgba(255,255,255,0.15);
+  color: #cfe3ff; font: 12.5px system-ui, sans-serif;
+  padding: 7px 14px; border-radius: 8px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+}
+#loadBadge.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#loadBadge .spin {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid rgba(160,200,255,0.25); border-top-color: #6db3ff;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 第一视角水下滤镜：入水淡入、出水淡出 */
+#uwOverlay {
+  position: fixed; inset: 0; z-index: 5; pointer-events: none;
+  background: linear-gradient(rgba(12,46,94,0.50), rgba(6,26,58,0.66));
+  opacity: 0; transition: opacity .25s;
+}
+body.underwater #uwOverlay { opacity: 1; }
+
+/* 指针锁定提示：锁定后面板不可点，告知 ESC 退出 */
+body.pointer-locked::after {
+  content: '已锁定鼠标 · ESC 退出漫游';
+  position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 11; color: #cfe3ff; font: 12.5px system-ui, sans-serif;
+  background: rgba(12,18,32,0.85); border: 1px solid rgba(255,255,255,0.15);
+  padding: 6px 14px; border-radius: 8px; pointer-events: none;
+}
+
+/* 截图模式 / 演示模式：隐藏干扰元素 */
+body.capture #panel, body.capture #hint, body.capture #hud { display: none; }
+body.clean #panel, body.clean #hint { display: none; }
