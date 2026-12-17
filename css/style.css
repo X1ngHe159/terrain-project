@@ -1,8 +1,8 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1020; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1020; overscroll-behavior: none; }
 
-#glcanvas { display: block; width: 100vw; height: 100vh; }
+#glcanvas { display: block; width: 100vw; height: 100vh; touch-action: none; -webkit-touch-callout: none; }
 
 #panel {
   position: fixed; top: 12px; left: 12px; z-index: 10;
@@ -12,6 +12,15 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1020; }
   font: 12.5px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
   backdrop-filter: blur(6px);
   max-height: calc(100vh - 24px); overflow-y: auto;
+}
+
+#panelToggle {
+  display: none; position: fixed; top: 10px; left: 10px; z-index: 13;
+  width: auto; margin: 0; padding: 7px 11px;
+  border: 1px solid rgba(255,255,255,0.16); border-radius: 8px;
+  background: rgba(12,18,32,0.82); color: #cfe3ff;
+  font: 12px/1.2 system-ui, sans-serif; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #panel h1 { font-size: 13.5px; margin-bottom: 8px; font-weight: 600; color: #cfe3ff; }
@@ -86,11 +95,43 @@ button:hover { background: #3182ce; }
   font-variant-numeric: tabular-nums;
 }
 
+#hintBar {
+  position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 12px; z-index: 10;
+  display: flex; align-items: flex-end; gap: 6px;
+  max-width: calc(100vw - 24px);
+}
 #hint {
-  position: fixed; bottom: 12px; left: 12px; z-index: 10;
+  max-width: min(1040px, calc(100vw - 130px));
   color: rgba(230,236,245,0.75); font: 12px/1.5 system-ui, sans-serif;
   background: rgba(12,18,32,0.6); padding: 6px 10px; border-radius: 8px;
 }
+#hintBar.collapsed #hint { display: none; }
+#hintToggle {
+  flex: none; width: auto; margin: 0; padding: 5px 9px;
+  border: 1px solid rgba(255,255,255,0.14); border-radius: 8px;
+  background: rgba(12,18,32,0.72); color: rgba(230,236,245,0.8);
+  font: 11px/1.4 system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+#hintToggle:hover { background: rgba(26,38,62,0.85); }
+
+/* 移动端漫游按键：仅触摸设备 + 第一人称模式显示 */
+#touchPad {
+  display: none; position: fixed; right: 14px; bottom: 64px; z-index: 11;
+  flex-direction: column; align-items: flex-start; gap: 6px;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+}
+body.touch.mode-fly #touchPad { display: flex; }
+#touchPad .trow { display: flex; gap: 6px; }
+#touchPad .tbtn {
+  width: 52px; height: 48px; margin: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
+  background: rgba(12,18,32,0.62); color: rgba(230,236,245,0.92);
+  font: 13px/1 system-ui, sans-serif; touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#touchPad .tbtn.down, #touchPad .tbtn:active { background: rgba(70,120,200,0.8); }
+body.capture #touchPad, body.clean #touchPad { display: none; }
 
 /* 地形生成指示：Worker 异步构建时显示，旧场景保持可交互 */
 #loadBadge {
@@ -128,5 +169,26 @@ body.pointer-locked::after {
 }
 
 /* 截图模式 / 演示模式：隐藏干扰元素 */
-body.capture #panel, body.capture #hint, body.capture #hud { display: none; }
-body.clean #panel, body.clean #hint { display: none; }
+body.capture #panel, body.capture #panelToggle, body.capture #hintBar, body.capture #hud { display: none; }
+body.clean #panel, body.clean #panelToggle, body.clean #hintBar { display: none; }
+
+/* 窄屏 / 移动端：面板收起为按钮，HUD 自动换行，控件按触屏尺寸排版 */
+@media (max-width: 720px) {
+  #panelToggle { display: flex; }
+  #panel {
+    top: 52px; left: 10px; width: min(300px, calc(100vw - 20px));
+    max-height: calc(100vh - 150px); z-index: 12; display: none;
+  }
+  body.panel-open #panel { display: block; }
+  body.panel-open.touch.mode-fly #touchPad { display: none; }
+  body.panel-open #hud { display: none; }
+  #hud {
+    top: 10px; right: 10px; max-width: calc(100vw - 112px);
+    white-space: normal; font-size: 10px; line-height: 1.4; padding: 5px 8px;
+  }
+  #hintBar { left: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  #hint { font-size: 11px; max-width: calc(100vw - 110px); }
+  body.mode-fly #hint { max-width: calc(100vw - 190px); }
+  #touchPad { right: 10px; bottom: 56px; }
+  #touchPad .tbtn { width: 48px; height: 44px; }
+}

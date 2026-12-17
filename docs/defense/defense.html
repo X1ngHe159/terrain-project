@@ -90,8 +90,8 @@
           <li>高度场生成：Simplex 噪声，种子可换</li>
           <li>高度 / 坡度着色：沙滩→草地→岩壁→雪线</li>
           <li>顶点法线 + Blinn-Phong 光照</li>
-          <li>漫游相机：轨道 + 第一人称自由飞行（六自由度视角局部轴 / 平滑加减速 / 地形碰撞 / 水下效果）</li>
-          <li>雾效 + 程序化天空 / 太阳 / 星空</li>
+          <li>漫游相机：轨道 + 第一人称自由飞行（六自由度视角局部轴 / 平滑加减速 / 地形碰撞 / 水下效果）；桌面键鼠 + 移动端触屏手势与触摸键盘</li>
+          <li>雾效 + 程序化天空 / 太阳 / 夜间哈希星空；操作提示可折叠、窄屏面板可收起</li>
         </ul>
       </div>
       <div class="card anim-fade-up" data-anim="fade-up">
@@ -202,14 +202,14 @@
         <ul>
           <li>dayK = smoothstep(−0.12, 0.14, 太阳仰角) 是唯一驱动量</li>
           <li>太阳色 / 环境光 / 天顶与地平线色全部随 dayK 插值</li>
-          <li>太阳仰角 ×0.70 防正午顶光过曝；夜间天空撒 hash 星点</li>
+          <li>太阳仰角 ×0.70 防正午顶光过曝；<code>uNight = 1 − smoothstep(0.02, 0.30, dayK)</code> 平滑渐显三层哈希星点（<code>hash31</code> / <code>starLayer</code>，无贴图）</li>
           <li>雾色取天空地平线色 → 地平线处地形 / 水面 / 天空无缝衔接</li>
           <li>支持自动循环 + 手动拖杆（0.25 日出 / 0.5 正午 / 0.75 日落）</li>
         </ul>
       </div>
     </div>
     <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="9" data-total="15"></span></div>
-    <div class="notes">现场演示点：拖动昼夜滑杆从正午拉到夜晚，展示星空出现、雾色跟着变暗——强调"一个驱动量插值所有颜色"的设计让色调永远协调。</div>
+    <div class="notes">现场演示点：拖动昼夜滑杆从正午拉到夜晚，展示星空平滑出现、雾色跟着变暗——强调"一个驱动量插值所有颜色"的设计让色调永远协调；星空为纯 GLSL 哈希生成（hash31 + starLayer 三层星点）。</div>
   </section>
 
   <!-- 10 LOD -->
@@ -241,11 +241,11 @@
       <div class="cell c1"><img src="assets/01-overview.png" alt="总览"><span>全岛总览 · 轨道相机</span></div>
       <div class="cell c2"><img src="assets/03-shore-reflection.png" alt="倒影"><span>岸边倒影 · Fresnel + 泡沫</span></div>
       <div class="cell c3"><img src="assets/04-sunset.png" alt="日落"><span>日落 · 太阳盘 + 光晕</span></div>
-      <div class="cell c4"><img src="assets/05-night.png" alt="夜色"><span>夜色 · 星空 + 环境光</span></div>
+      <div class="cell c4"><img src="assets/05-night.png" alt="夜色"><span>夜色 · 三层哈希星空 + 环境光</span></div>
       <div class="cell c5"><img src="assets/v11-alpine.png" alt="近景"><span>近景 · 岩壁与雪线</span></div>
     </div>
     <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="11" data-total="15"></span></div>
-    <div class="notes">快速翻过（图集页不超过 40 秒），说明每张图的机位都可由 URL 参数复现（preset 机制），方便老师课后验证。</div>
+    <div class="notes">快速翻过（图集页不超过 40 秒），说明每张图的机位都可由 URL 参数复现（preset 机制），方便老师课后验证；移动端截图见 docs/screenshots/07-mobile-night.png 与 08-hint-collapsed.png。</div>
   </section>
 
   <!-- 12 章节：性能与总结 -->
@@ -291,7 +291,7 @@
         <ul>
           <li><b>宗嘉宁</b>（约 45%）：noise.js、terrain.js、terrain-worker.js、templates.js、templates-data.js —— 高度场、侵蚀与 DEM 模板、LOD/geomorphing、三路等价</li>
           <li><b>杨灿</b>（2406100425，约 30%）：shaders.js、water.js、lights.js、main.js 反射 Pass —— 地形着色、光照、水面/反射、昼夜天空</li>
-          <li><b>解佳芮</b>（2406100310，约 25%）：camera.js、main.js 面板/HUD、index.html —— 漫游交互、延迟生效面板、回归与基准工具、打包交付</li>
+          <li><b>解佳芮</b>（2406100310，约 25%）：camera.js、main.js 面板/HUD、index.html —— 漫游交互、触屏手势与触摸键盘、可折叠操作提示、窄屏面板开关、延迟生效面板、回归与基准工具、打包交付</li>
           <li>共同：交叉验收、答辩按模块轮转、最终提交三人确认；详见 docs/组内分工.md</li>
         </ul>
       </div>
@@ -305,7 +305,7 @@
       </div>
     </div>
     <div class="card mt-l" style="padding:18px 26px">
-      <p style="font-size:15px;margin:0;color:var(--text-2)">📦 交付物：公网 URL（现场直接运行）· 源码 zip · README（分工/要点/坑）· 开题报告 · 演示脚本 · 引用注明（Simplex 参考 Stefan Gustavson 公开实现；DEM 来源 Mapzen Terrain Tiles，见 docs/引用与许可.md）</p>
+      <p style="font-size:15px;margin:0;color:var(--text-2)">📦 交付物：公网 URL（现场直接运行）· 源码 zip · README（分工/要点/坑）· 开题报告 · 5 分钟演示脚本 · 3 分钟演示视频脚本 · 引用注明（Simplex 参考 Stefan Gustavson 公开实现；DEM 来源 Mapzen Terrain Tiles，见 docs/引用与许可.md）</p>
     </div>
     <div class="deck-footer"><span class="dim2">程序化地形 · 选题 4</span><span class="slide-number" data-current="14" data-total="15"></span></div>
     <div class="notes">答辩前核对：README、docs/组内分工.md 与本页一致；每位组员准备好本模块的原理讲解（宗嘉宁备 LOD/侵蚀/模板，杨灿备反射/昼夜/着色，解佳芮备漫游/面板/基准）。</div>

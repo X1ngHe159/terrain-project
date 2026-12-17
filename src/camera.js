@@ -173,6 +173,9 @@
     setMode(mode, terrain) {
       if (mode === this.mode) return;
       this.mode = mode;
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.toggle('mode-fly', mode === 'fly');
+      }
       if (mode === 'fly') {
         // 出生点自动寻陆：默认 target 附近常是海域，直接出生会落在海床上；
         // 从 target 向外环形扫描，找到第一块陆地（高度 > 3m）就在那里贴地出生
@@ -228,6 +231,9 @@
 
     _resetKeys() {
       for (const k of Object.keys(this.keys)) this.keys[k] = false;
+      if (typeof document !== 'undefined') {
+        document.querySelectorAll('.tbtn.down').forEach((b) => b.classList.remove('down'));
+      }
     }
 
     _bindEvents() {
@@ -235,6 +241,8 @@
       let dragging = false, lastX = 0, lastY = 0, moved = 0;
 
       c.addEventListener('mousedown', (e) => {
+        // 触屏派生的模拟鼠标事件（触底后 ~几百毫秒）直接忽略，避免与触摸拖动叠加
+        if (performance.now() - (this._touchTime || 0) < 800) return;
         dragging = true;
         lastX = e.clientX; lastY = e.clientY;
         moved = 0;
@@ -263,9 +271,72 @@
         e.preventDefault();
       }, { passive: false });
 
+      // ---- 触摸交互（移动端）：单指拖动 = 轨道旋转 / 漫游转视角；双指捏合 = 轨道缩放 ----
+      let touchLastX = 0, touchLastY = 0, touchPinchDist = 0, touchMode = 0;
+      this._touchTime = 0;
+      const touchStart = (e) => {
+        if (e.target !== c) return;
+        e.preventDefault();
+        this._touchTime = performance.now();
+        if (e.touches.length === 1) {
+          touchMode = 1;
+          touchLastX = e.touches[0].clientX;
+          touchLastY = e.touches[0].clientY;
+          dragging = false;
+        } else if (e.touches.length >= 2) {
+          touchMode = 2;
+          const a = e.touches[0], b = e.touches[1];
+          touchPinchDist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        }
+      };
+      const touchMove = (e) => {
+        e.preventDefault();
+        if (e.touches.length >= 2) {
+          const a = e.touches[0], b = e.touches[1];
+          const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+          if (touchPinchDist > 0 && d > 0 && this.mode === 'orbit') {
+            this.distance = clamp(this.distance * (touchPinchDist / d), 15, 4000);
+          }
+          touchPinchDist = d;
+          touchMode = 2;
+          return;
+        }
+        if (e.touches.length !== 1) return;
+        const t = e.touches[0];
+        if (touchMode !== 1) {
+          touchMode = 1;
+          touchLastX = t.clientX; touchLastY = t.clientY;
+          return;
+        }
+        const dx = t.clientX - touchLastX, dy = t.clientY - touchLastY;
+        touchLastX = t.clientX; touchLastY = t.clientY;
+        if (this.mode === 'orbit') {
+          this.azimuth -= dx * 0.006;
+          this.polar = clamp(this.polar + dy * 0.006, 0.05, 1.5);
+        } else if (this.mode === 'fly') {
+          this._yawT -= dx * 0.004;
+          this._pitchT = clamp(this._pitchT - dy * 0.004, -1.45, 1.45);
+        }
+      };
+      const touchEnd = (e) => {
+        if (e.touches.length === 1) {
+          touchMode = 1;
+          touchLastX = e.touches[0].clientX;
+          touchLastY = e.touches[0].clientY;
+        } else if (e.touches.length === 0) {
+          touchMode = 0;
+        }
+        if (e.touches.length < 2) touchPinchDist = 0;
+      };
+      c.addEventListener('touchstart', touchStart, { passive: false });
+      c.addEventListener('touchmove', touchMove, { passive: false });
+      c.addEventListener('touchend', touchEnd, { passive: false });
+      c.addEventListener('touchcancel', touchEnd, { passive: false });
+
       // 只有点击（非拖拽）才请求指针锁定；拖拽用于旋转视角。
       // 请求可能被 iframe / 浏览器策略拒绝：静默处理，拖拽回退仍可用。
       c.addEventListener('click', () => {
+        if (performance.now() - (this._touchTime || 0) < 800) return;
         if (this.mode === 'fly' && document.pointerLockElement !== c && moved < 6) {
           try {
             const r = c.requestPointerLock();

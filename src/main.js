@@ -23,6 +23,11 @@
 
   const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const $ = (id) => document.getElementById(id);
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  function smoothstep01(a, b, x) {
+    const t = clamp01((x - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  }
 
   // ---------------- 参数 ----------------
   const params = {
@@ -585,7 +590,8 @@
     gl.uniform3fv(uSky('uHorizon'), uni.horizon);
     gl.uniform2f(uSky('uResolution'), canvas.width, canvas.height);
     gl.uniform1f(uSky('uSunDisk'), uni.sunDisk);
-    gl.uniform1f(uSky('uNight'), uni.dayK < 0.35 ? 1 : 0);
+    // 星空强度随日光系数平滑出现：入夜后渐显，不等硬切
+    gl.uniform1f(uSky('uNight'), 1.0 - smoothstep01(0.02, 0.30, uni.dayK));
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     gl.bindVertexArray(emptyVao);
@@ -925,7 +931,82 @@
   }
   APP.applyPreset = applyPreset;
 
+  // ---------------- 交互辅助：底部提示折叠 / 移动端触摸控制 ----------------
+  function isTouchDevice() {
+    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+      || (navigator.maxTouchPoints > 0) || ('ontouchstart' in window);
+  }
+
+  function initHintToggle() {
+    const bar = $('hintBar');
+    const btn = $('hintToggle');
+    if (!bar || !btn) return;
+    let stored = null;
+    try { stored = localStorage.getItem('terrain.hintCollapsed'); } catch (e) { /* ignore */ }
+    // 触屏设备默认折叠（把画面留给交互），桌面默认展开；用户选择会被记住
+    let collapsed = stored != null ? stored === '1' : isTouchDevice();
+    const apply = () => {
+      bar.classList.toggle('collapsed', collapsed);
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      btn.textContent = collapsed ? '操作提示 ▸' : '操作提示 ▾';
+    };
+    apply();
+    btn.addEventListener('click', () => {
+      collapsed = !collapsed;
+      apply();
+      try { localStorage.setItem('terrain.hintCollapsed', collapsed ? '1' : '0'); } catch (e) { /* ignore */ }
+    });
+  }
+
+  function initPanelToggle() {
+    const btn = $('panelToggle');
+    if (!btn) return;
+    const narrow = () => window.matchMedia && window.matchMedia('(max-width: 720px)').matches;
+    let open = false;
+    const apply = () => {
+      const show = open && narrow();
+      document.body.classList.toggle('panel-open', show);
+      btn.setAttribute('aria-expanded', String(show));
+      btn.textContent = show ? '收起面板 ▴' : '参数面板 ▾';
+    };
+    apply();
+    btn.addEventListener('click', () => { open = !open; apply(); });
+    window.addEventListener('resize', apply);
+  }
+
+  function initTouchControls() {
+    if (isTouchDevice()) document.body.classList.add('touch');
+    // 混合设备 / 桌面模拟器：首次触摸时也补上 touch 类
+    window.addEventListener('touchstart', () => document.body.classList.add('touch'), { passive: true });
+    const pad = $('touchPad');
+    if (!pad) return;
+    pad.querySelectorAll('.tbtn').forEach((btn) => {
+      const code = btn.dataset.key;
+      if (!code) return;
+      const down = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        camera.keys[code] = true;
+        btn.classList.add('down');
+        try { btn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      };
+      const up = (e) => {
+        if (e) e.preventDefault();
+        camera.keys[code] = false;
+        btn.classList.remove('down');
+      };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('lostpointercapture', up);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
+  }
+
   try {
+    initHintToggle();
+    initPanelToggle();
+    initTouchControls();
     resize();
     syncPanel();
     buildWorld();

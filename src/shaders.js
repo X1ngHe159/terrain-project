@@ -36,6 +36,25 @@
       p += dot(p, p + 45.32);
       return fract(p.x * p.y);
     }
+    // 三维整点哈希：用于方向空间星点格（3D 方向格点在球面上分布均匀，无极点拉伸）
+    float hash31(vec3 p) {
+      p = fract(p * 0.1031);
+      p += dot(p, p.yzx + 33.33);
+      return fract((p.x + p.y) * p.z);
+    }
+    // 方向空间单层星点：3D 格点内随机位置 + 随机微闪，返回 [0,1] 星点亮暗
+    float starLayer(vec3 dir, float scale, float edge, float radius) {
+      vec3 p = dir * scale;
+      vec3 c = floor(p);
+      vec3 f = fract(p);
+      float h = hash31(c);
+      if (h < edge) return 0.0;
+      vec3 sp = 0.22 + 0.56 * vec3(hash31(c + 11.7), hash31(c + 23.1), hash31(c + 37.9));
+      float d = length(f - sp);
+      float on = 1.0 - smoothstep(0.0, radius, d);
+      float tw = 0.72 + 0.28 * sin(h * 91.0);
+      return on * tw;
+    }
     float vnoise(vec2 p) {
       vec2 i = floor(p), f = fract(p);
       f = f * f * (3.0 - 2.0 * f);
@@ -183,12 +202,17 @@
       float glow = pow(sd, 260.0) * 0.45 + pow(sd, 22.0) * 0.10 + pow(sd, 4.0) * 0.03;
       col += uSunColor * (disk * 2.2 + glow);
 
-      // 夜间星空：高频 hash 稀疏点，靠近地平线淡出
-      if (uNight > 0.5) {
-        vec3 s = dir * 320.0;
-        float h = hash21(floor(s.xz) + floor(s.y) * 17.0);
-        float star = step(0.9985, h) * (0.5 + 0.5 * sin(h * 120.0));
-        col += vec3(0.85, 0.90, 1.0) * star * clamp(dir.y * 2.0, 0.0, 1.0);
+      // 夜间星空：方向空间 3D 格点 + hash31 随机星点（三层不同尺度/亮度），
+      // 亮度因子 uNight 由主程序按日光系数平滑给出；仅在地平线以上显示。
+      if (uNight > 0.001 && dir.y > 0.0) {
+        float n1 = starLayer(dir, 260.0, 0.958, 0.30);
+        float n2 = starLayer(dir * 0.54 + vec3(0.37, 0.21, 0.63), 260.0, 0.978, 0.38);
+        float n3 = starLayer(dir, 460.0, 0.955, 0.26);
+        vec3 starCol = vec3(0.82, 0.88, 1.0) * (n1 * 1.35 + n3 * 0.8)
+                     + vec3(1.0, 0.95, 0.85) * (n2 * 2.0);
+        // 贴近地平线只做轻微淡出，不把整条低空星空裁掉
+        float hfade = smoothstep(0.0, 0.010, dir.y);
+        col += starCol * hfade * uNight;
       }
 
       fragColor = vec4(col, 1.0);

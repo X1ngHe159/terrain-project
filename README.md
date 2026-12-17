@@ -2,7 +2,7 @@
 
 > 计算机图形学应用实践 · 期末项目「选做 4：程序化地形」
 > 浏览器 + 原生 WebGL2 手写实现，无 Three.js、无构建步骤。
-> 版本：**v1.5.2**（2026-12-16，模板改用真实高程数据 DEM · 面板改动点击「重新生成地形」后生效；完整历史见 `CHANGELOG.md`）
+> 版本：**v1.5.2**（2026-12-17 追加：夜间哈希星空 · 操作提示可折叠 · 移动端触控交互；模板改用真实高程数据 DEM · 面板改动点击「重新生成地形」后生效；完整历史见 `CHANGELOG.md`）
 
 ![总览](docs/screenshots/01-overview.png)
 
@@ -31,8 +31,11 @@ python -m http.server 8000
 | 操作 | 说明 |
 | --- | --- |
 | 左键拖拽 / 滚轮 | 轨道视角：旋转 / 缩放 |
+| 触屏：单指拖拽 / 双指捏合 | 轨道视角：旋转 / 缩放；漫游模式：单指拖动转视线；漫游时右下角显示触摸键盘（前后左右 / 升 / 降 / 疾跑） |
 | 面板「相机模式 → 第一人称漫游」 | 自动寻陆出生（面向岛心）；点击画面锁定鼠标。以当前视角建立局部坐标轴：**x = 视线方向（含俯仰）、y = 视角左方、z = 世界上方**；`W`/`S` = x±（沿视线方向前后）、`A`/`D` = y±（左/右平移）、`Space` = z+（上升）、`Ctrl`（或 `C` 别名）= z−（下降）；`Shift` 疾跑（视野拉伸），自由飞行不自动落地，触及地表即停，海拔 600m 封顶，入水减速 + 水下蓝色滤镜浓雾，`ESC` 退出；指针锁定不可用时支持拖拽转视角 |
+| 底部操作提示 | 点击「操作提示 ▾ / ▸」折叠 / 展开，状态记在 `localStorage['terrain.hintCollapsed']`；触屏设备默认折叠、桌面默认展开 |
 | 参数面板 | 种子、**地形模板下拉**（默认群岛 / 中国大陆 / 日本列岛 / 阿尔卑斯 / 落基山）、**模板权重**（0–100%）、细节层数（原倍频程 octaves）、地貌密度（原基频 frequency）、高度缩放、雪线、水位、雾距、昼夜时间、自动昼夜循环、LOD 分级调试图、重新生成。每个数值参数既有滑条也可**键盘直接输入数字**（回车 / 失焦提交，非法输入标红不生效）；**拖动滑条时数值显示立即刷新**；**改动先暂存**，面板提示「参数已修改」，点击**重新生成地形**（按钮变橙）后才真正重建 / 应用（`APP.regen()` 与 URL 参数仍立即生效） |
+| 手机窄屏（≤720px） | 左上「参数面板 ▾ / 收起面板 ▴」开关面板（默认收起，尽量留出画面）；右上 HUD 自动换行；底部提示触屏默认折叠；面板打开时自动隐藏右下触摸键盘 |
 | 右上 HUD | FPS / 三角形数 / 分块绘制与剔除数 / LOD 分布 / 时刻 |
 
 ---
@@ -47,15 +50,15 @@ python -m http.server 8000
 | 预制地形模板（v1.5.2 改为真实高程） | `src/templates-data.js` + `src/templates.js`：4 个模板来自 **Mapzen / AWS Open Data Terrain Tiles 真实高程**（Terrarium，z=6，320×320 网格，含中国/日本/阿尔卑斯/落基山真实地形）；下拉选择后 `_rawHeight` 按 `macro + detail×噪声微纹理` 融合（无域扭曲、噪声幅度 0.07），100% 权重时地形格局与现实一致；**模板权重 0–100%** 决定模板与纯噪声地形的逐点线性混合（0% 等于默认群岛、100% 完全按模板）；世界边缘盒式 falloff 入海；Worker 与主线程结果逐元素一致 |
 | 按高度 / 坡度着色 | `src/shaders.js` `TERRAIN_FS`：沙滩 → 草地 → 岩壁（坡度）→ 雪线（高度），噪声抖动边界 |
 | 顶点法线 + 光照 | 高度场中心差分求解析法线（固定步长 6×cell，各 LOD 一致，兼滤高频坡度噪声），Blinn-Phong 漫反射 + 高光 |
-| 飞行 / 漫游相机 | `src/camera.js` 轨道 + 第一人称两种模式：六自由度视角局部轴移动（x=视线方向含俯仰、y=视角左方、z=世界上方；W/S=x±、A/D=y±、Space/Ctrl(C)=z±）、指数平滑加减速、鼠标视角平滑、Shift 疾跑 + FOV 拉伸、自由飞行（不自动落地，地形高度场碰撞不穿地、600m 封顶）、水下减速；焦点在面板控件时按键不进相机；指针锁定状态有提示条 |
-| 雾 + 天空 | 距离雾（指数平方）取色于天空地平线色，避免地平线断层；天空为全屏射线渐变 + 太阳盘/光晕 |
+| 飞行 / 漫游相机 | `src/camera.js` 轨道 + 第一人称两种模式：六自由度视角局部轴移动（x=视线方向含俯仰、y=视角左方、z=世界上方；W/S=x±、A/D=y±、Space/Ctrl(C)=z±）、指数平滑加减速、鼠标视角平滑、Shift 疾跑 + FOV 拉伸、自由飞行（不自动落地，地形高度场碰撞不穿地、600m 封顶）、水下减速；**触屏**单指拖拽旋转/转视线、双指捏合缩放，漫游模式右下触摸键盘支持前后左右 / 升 / 降 / 疾跑；焦点在面板控件时按键不进相机；指针锁定状态有提示条 |
+| 雾 + 天空 | 距离雾（指数平方）取色于天空地平线色，避免地平线断层；天空为全屏射线渐变 + 太阳盘/光晕 + **夜间三层程序化哈希星空**（`hash31` / `starLayer`） |
 
 ### 选做
 
 | 要求 | 实现 |
 | --- | --- |
 | 水面波纹 + 简易反射 | `src/water.js` + `WATER_FS`：三组长涌浪 + 五组短波风浪（自东向西）、向岸涌高、深浅水（读 R16F 高度图）、Fresnel、太阳高光、近岸浪花带 + 破碎波峰 + 远海白浪、水线 alpha 羽化；`src/main.js` 用镜像相机渲染反射 Pass（半分辨率 FBO），水面屏幕空间采样 |
-| 昼夜循环 | `src/lights.js`：太阳方位/仰角、太阳色、环境光、天空顶/地平线色随时间插值；自动循环 + 手动拖杆；夜间星空 |
+| 昼夜循环 | `src/lights.js`：太阳方位/仰角、太阳色、环境光、天空顶/地平线色随时间插值；自动循环 + 手动拖杆；夜间星空（`uNight = 1 − smoothstep(0.02, 0.30, dayK)` 平滑渐显） |
 | LOD / 视锥裁剪 | `src/terrain.js`：16×16 分块、4 级 stride（1/2/4/8）+ 垂直裙边、邻块 LOD 差 ≤1 钳制、AABB 视锥剔除、**geomorphing 顶点形变**；HUD 实时显示分级分布，面板可开「LOD 分级调试图」 |
 
 ---
@@ -87,6 +90,7 @@ terrain-project-v1.5.2/
 │  ├─ probe-hillshade.py   把高度场渲染成山体阴影图，快速看几何
 │  ├─ probe-fly.py         漫游回归探针（19 项，定步长确定性模拟）
 │  ├─ probe-switches.py    水面 / 反射开关接口回归（状态 + 像素差）
+│  ├─ probe-mobile.py      移动端触摸交互 + 操作提示折叠回归（CDP 触摸事件）
 │  ├─ test-geomorph.mjs    geomorphing 形变收敛单测（细网格顶点对粗网格实际三角面）
 │  ├─ capture-c5.py        手动回归留档截图脚本（输出 review/screenshots/c5-*.png）
 │  └─ verify-equivalence.mjs  同步 / Worker 池三路径逐元素等价性校验（Node，无浏览器）
@@ -94,9 +98,10 @@ terrain-project-v1.5.2/
    ├─ 开题报告.md            开题报告（选题对照、技术路线、章节映射、分工、进度）
    ├─ 组内分工.md            3 人分工说明（姓名/学号/负责模块/工作量/答辩主讲题/共同工作）
    ├─ 引用与许可.md          引用说明、来源链接、许可证与修改声明
-   ├─ screenshots/          图集（总览 / 面板 / 倒影 / 日落 / 夜色 / LOD 调试 / DEM 模板）
+   ├─ screenshots/          图集（总览 / 面板 / 倒影 / 日落 / 星空夜色 / LOD 调试 / 手机夜景 / 提示折叠）
    ├─ defense/defense.html  答辩演示文稿（15 页 HTML deck，浏览器全屏放映）
-   └─ demo-script.md        5 分钟现场演示脚本 + 抽问预案
+   ├─ demo-script.md        5 分钟现场演示脚本 + 抽问预案
+   └─ demo-video-script.md  3 分钟演示视频脚本
 ```
 
 ---
@@ -108,7 +113,7 @@ terrain-project-v1.5.2/
 - **高度场量纲**：水位 = 0，最高峰 ≈ 0.8（归一化），海底 ≈ -0.34；`_generate()` 里按 `heightScale / maxRaw` 缩放后，再做热力侵蚀（talus 阈值 + 物料分摊，防止过冲震荡）与一轮加权平滑。
 - **山体形态（v1.5.0 调平）**：`relief = 0.20 + 0.34·hills + 0.55·pow(rid,2.2)·mmask + 0.12·rid·mmask + 0.09·rid2·mmask + 0.035·rid3·mmask + 0.085·detail`，其中 `rid` 为 Musgrave ridged multifractal（**4 层**，v1.5.0 由 5 层降下来，第 5 层 18m 波长在 2000m 视距下欠采样成梳齿）、mmask 为低频山脉分布遮罩；rid2 = pow(1−|fBm 2 层 f0×1.7|, 2.2)、rid3 = pow(1−|fBm 1 层 f0×3.1|, 2.0) 提供次级山脊与宽缓起伏；detail 只保留 3 个倍频（高频颗粒感由着色器微法线负责）。侵蚀 12 轮，talus 2.4m，平滑 2 遍；**侵蚀后对高海拔区做 `smoothPeaks` 低通（阈值 0.38×max、4 遍）** 消掉山脊顶点上的单格尖刺；`buildChunkArrays` 法线窗口放大到 6×cell。
 - **海岸**：`land = smoothstep(-0.20,0.45,cont) × 径向衰减`，再 `relief·land − 0.34·(1−land)` 做陆地→海床连续过渡，避免岛边缘出现垂直海崖。
-- **LOD**：距离阈值 3.5 / 7 / 14 × chunkSize，分块独立索引区间（一个 VAO 装全部 chunk），裙边高度取 3×cell 以覆盖相邻 LOD 一级差产生的 T 型裂缝；4 轮邻块钳制保证相邻差 ≤1。**Geomorphing**：每顶点附加「粗一级网格面的双线性插值高度」属性（location 2），块中心距离进入升级阈值最后 25% 区间时顶点向粗一级表面插值（uniform `uMorphK`），到达阈值时两套网格完全重合，切换无跳变。
+- **LOD**：距离阈值 3.5 / 7 / 14 × chunkSize，分块独立索引区间（一个 VAO 装全部 chunk），裙边高度取 3×cell 以覆盖相邻 LOD 一级差产生的 T 型裂缝；4 轮邻块钳制保证相邻差 ≤1。**Geomorphing**：每顶点附加「粗一级网格**实际三角面**重心插值高度」属性（location 2），块中心距离进入升级阈值最后 25% 区间时顶点向粗一级表面插值（uniform `uMorphK`），到达阈值时两套网格完全重合，切换无跳变。
 - **反射**：镜像相机 = 视图矩阵左乘「绕 y=水位 的反射矩阵」，地形在反射 Pass 里用 `uClipWater` 丢弃世界 y < 水位的片元，反射纹理半分辨率；水面用屏幕空间 uv + 法线扰动采样，Fresnel `0.28 + 0.72·pow(1−N·V,2.4)`（美术向调参，保证俯视也看得见倒影）。
 - **水面波浪（v1.4.5）**：`WAVE_GLSL` 三组自东向西长涌浪（波长 300/190/120 m，主方向 `-x`，幅值 0.50/0.28/0.16）+ 五组短波风浪（仅影响法线与白沫）；顶点位移与片元解析梯度共用同一套函数。水面网格非均匀（中心 15.6m / 近岸 ~30m / 远海 136m，覆盖 ±8000m），全图起伏。**向岸涌高** `waveShoal = mix(2.60, 0.85, smoothstep(0,42,depth))`（越近岸起伏越大）。
 - **近岸浪花（v1.4.5）**：按水平距岸距离 `waveShoreDist = depth/|∇depth|` 取 `shoreBand = 1−smoothstep(0.5,26,fd)`，叠加向岸推进的破碎浪线、浅水波峰破碎与远海白浪；噪声尺度 16m/5m 使中远距离成片可见；地图边界外侧屏蔽，避免方形白边。
@@ -119,7 +124,8 @@ terrain-project-v1.5.2/
 - **面板数值输入与延迟应用（v1.5.0 → v1.5.2）**：`FIELDS` 规格表统一声明每个参数的 min/max/step，`snapField` 把输入吸附到滑条步长网格；数字框非法或空串时标红且不写状态，失焦/回车恢复；滑条 `input` 事件同步刷新数字框与数值 span（不等防抖）。**v1.5.2 起面板改动只暂存**：`applyValue` 只更新控件与显示并 `markPending()`（橙色「重新生成地形」按钮 + 提示条），点击按钮才 `applyPending()`（`readPanel` → 水位/灯光即刻应用）后 `buildWorld()`；`APP.regen()`/`APP.setTemplate()` 等程序接口仍立即生效。
 - **按距离分级着色**：AO（5 次纹理采样）与微法线（3 次 vnoise）都包在 `dist < 0.6×fogFar` 分支内，远景直接跳过——瓶颈在片元，这一条把增强的代价限制在近景。
 - **雾**：`1 − exp(−pow(dist/fogFar·1.15, 2))`，颜色取天空地平线色，地形与水面共用同一公式，地平线不出缝。
-- **昼夜**：`dayK = smoothstep(-0.12,0.14,elev)` 驱动太阳色/环境光/天空色；太阳仰角 ×0.70 避免正午顶光过曝；夜间 `uNight>0.5` 时天空撒 hash 星点。
+- **昼夜**：`dayK = smoothstep(-0.12,0.14,elev)` 驱动太阳色/环境光/天空色；太阳仰角 ×0.70 避免正午顶光过曝；入夜时 `uNight = 1 − smoothstep(0.02, 0.30, dayK)` 平滑渐显三层程序化哈希星点（`hash31` + `starLayer`，不同密度/大小/色温/闪烁，无贴图），星点随 `dir.y` 在贴地平线处淡出。
+- **移动端与界面（v1.5.2 追加）**：`camera.js` 新增触摸手势（单指拖拽旋转/转视线、双指捏合缩放，`_touchTime` 抑制合成鼠标事件）；`body.touch` 检测触屏，漫游模式显示右下 `#touchPad` 触摸键盘（W/A/S/D、Space、C、Shift）；`#hintBar` 底部操作提示可折叠并记忆到 localStorage（触屏默认折叠、桌面默认展开）；窄屏 ≤720px 提供左上「参数面板」开关，面板默认收起、HUD 自动换行，打开面板时隐藏触摸键盘；`#glcanvas` 设置 `touch-action:none` 与 `overscroll-behavior:none` 防止页面滚动/双击缩放干扰。
 
 教材章节对应（Angel & Shreiner, 8th ed.；以下为 Assigned Projects 之外的知识点声明，每条均有实现依据）：
 
@@ -218,6 +224,7 @@ terrain-project-v1.5.2/
 
 ## 9. 版本记录
 
+- **v1.5.2 追加更新**（2026-12-17）：① **夜间星空哈希化**：`src/shaders.js` 新增 `hash31` / `starLayer`，`SKY_FS` 用三层方向哈希生成程序化星点（260 / 260+offset / 460 尺度，不同密度、尺寸、色温、闪烁），`src/main.js` 中 `uNight = 1 − smoothstep(0.02, 0.30, dayK)` 平滑渐显（替换原 `dayK<0.35 ? 1 : 0` 硬切），星点贴地平线 `smoothstep(0,0.010,dir.y)` 淡出；② **操作提示可折叠**：`index.html` 新增 `#hintBar` / `#hintToggle`，`css/style.css` 折叠样式，`main.js` `initHintToggle()` 记忆 `localStorage['terrain.hintCollapsed']`（触屏默认折叠、桌面默认展开），提示文案补充双指缩放与手机操作；③ **移动端触控交互**：`camera.js` 新增 touchstart/move/end/cancel（单指轨道旋转/漫游转视线、双指捏合缩放、`_touchTime` 防合成鼠标事件），`main.js` 新增 `initPanelToggle()` / `initTouchControls()`，`index.html` 新增 `#panelToggle` 与 `#touchPad` 触摸键盘，CSS 窄屏响应式（≤720px 面板收起、HUD 换行、触摸键盘显示/隐藏、`touch-action:none`）；④ **验证**：新增 `tools/probe-mobile.py`（390×844 DPR2、CDP 真实触摸事件）全部通过（提示折叠、单指旋转、双指缩放、漫游触摸键盘 W 移动 + 拖拽转向、面板开关、0 错误）；`node --check src/*.js` 全部通过；更新夜景图集 `docs/screenshots/05-night.png`、`docs/defense/assets/05-night.png` 并新增 `07-mobile-night.png`、`08-hint-collapsed.png`。详见 `CHANGELOG.md`。
 - **v1.5.2 提交版**（2026-12-16）：按 `RECTIFICATION.md` 逐项整改——**A1** geomorphing 形变目标改为粗一级网格**实际三角面**重心插值（`coarseMeshHeight` + `test-geomorph.mjs`，最大偏差 1.6e-5 以内、旧直采目标约 11.7 m）；**A2** `APP.setReflection(false)` 只关反射通道、水面保留，新增 `APP.setWater` 与面板「水面 / 水面倒影」复选框；**A3** HUD FPS 改用原始帧时间计算；**C4** 补真 GPU 基准（`tools/bench-gpu.py`，RTX 4070 Laptop，`review/bench-gpu.json`）；**C1/C2/C3** 回归补测（`probe-fly.py` 19 项、`test-geomorph.mjs` 4 组、`probe-switches.py` 开关矩阵）；**C5** 手动回归截图留档（`tools/capture-c5.py` → `review/screenshots/c5-*.png`）；**B1–B8** 文档统一（法线 6×cell、R16F+LINEAR、三角形口径、延迟生效表述、雾距 2610、真实 GPU 数据、章节收紧为 Ch10+Ch8、引用补全）；**D1–D3** 新增 `docs/开题报告.md`、`docs/引用与许可.md` 与干净源码 zip。详见 `CHANGELOG.md`。
 - **v1.5.2**（2026-12-16）：模板改用真实高程数据（Mapzen/AWS Terrain Tiles Terrarium z=6，320×320，`src/templates-data.js` + 重写 `src/templates.js` + `tools/fetch-dem.py`）；`terrain.js` 模板分支去掉域扭曲、噪声微纹理幅度 0.26→0.07 并 clamp 到 [−0.34, 1.0]，权重 100% 时地形与现实一致；面板改动改为**延迟生效**（只暂存 + 提示，点击「重新生成地形」后重建/应用，按钮橙色高亮；`APP.regen`/URL 仍立即生效）；Worker / Node 工具加载 `templates-data.js`（`importScripts` 顺序、vm 注入 `atob`/`Buffer`）；文档升级。详见 `CHANGELOG.md`。
 

@@ -8,6 +8,7 @@
 </head>
 <body>
   <canvas id="glcanvas"></canvas>
+  <button id="panelToggle" type="button" aria-expanded="false" title="展开 / 收起参数面板">参数面板 ▾</button>
 
   <div id="panel">
     <h1>程序化地形 · 参数面板</h1>
@@ -115,7 +116,24 @@
   <div id="hud">…</div>
   <div id="loadBadge"><span class="spin"></span><span id="loadText">生成地形中…</span></div>
   <div id="uwOverlay"></div>
-  <div id="hint">轨道：拖拽旋转 · 滚轮缩放 ｜ 漫游：点击画面锁定鼠标，WASD 移动（W/S 沿视线方向，A/D 左右平移），Shift 疾跑，Space 升 / Ctrl(或C) 降，ESC 退出</div>
+  <div id="hintBar">
+    <button id="hintToggle" type="button" aria-expanded="true" title="折叠 / 展开操作提示">操作提示 ▾</button>
+    <div id="hint">轨道：拖拽旋转 · 滚轮 / 双指缩放 ｜ 漫游：点击画面锁定鼠标，WASD 移动（W/S 沿视线方向，A/D 左右平移），Shift 疾跑，Space 升 / Ctrl(或C) 降，ESC 退出 ｜ 手机：单指拖动转视角，双指缩放，右下按键移动</div>
+  </div>
+
+  <div id="touchPad" aria-label="移动端漫游控制">
+    <div class="trow"><button class="tbtn" data-key="KeyW" title="前进">▲</button></div>
+    <div class="trow">
+      <button class="tbtn" data-key="KeyA" title="左移">◀</button>
+      <button class="tbtn" data-key="KeyS" title="后退">▼</button>
+      <button class="tbtn" data-key="KeyD" title="右移">▶</button>
+    </div>
+    <div class="trow">
+      <button class="tbtn" data-key="Space" title="上升">升</button>
+      <button class="tbtn" data-key="KeyC" title="下降">降</button>
+      <button class="tbtn" data-key="ShiftLeft" title="疾跑（按住）">疾跑</button>
+    </div>
+  </div>
 
   <script src="src/noise.js"></script>
   <script src="src/camera.js"></script>

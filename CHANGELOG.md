@@ -1,5 +1,35 @@
 # CHANGELOG · 程序化地形
 
+## v1.5.2 追加更新 — 2026-12-17（夜间星空 · 提示折叠 · 移动端触控）
+
+保持版本号 v1.5.2 不升级，本次为三项体验追加更新：
+
+### 1. 夜间星空（哈希生成）
+- `src/shaders.js`：新增 `hash31()` 与 `starLayer()`，`SKY_FS` 用三层方向哈希（尺度 260 / 260+offset / 460，不同密度、尺寸、色温、闪烁）生成程序化星点，不依赖贴图；星点随 `uNight` 渐显，并在 `dir.y` 贴地平线处淡出。
+- `src/main.js`：`drawSky()` 中夜间系数改为 `uNight = 1 - Math.smoothstep(0.02, 0.30, dayK)` 平滑过渡，替代原来 `dayK < 0.35 ? 1 : 0` 的硬切。
+
+### 2. 底部操作提示可折叠
+- `index.html`：新增 `#hintBar` / `#hintToggle` 按钮，提示文案补充双指缩放与手机操作。
+- `css/style.css`：新增折叠样式与触屏/窄屏适配。
+- `src/main.js`：`initHintToggle()` 切换折叠并写入 `localStorage['terrain.hintCollapsed']`；触屏设备默认折叠、桌面默认展开。
+
+### 3. 移动端触控交互
+- `src/camera.js`：新增 `touchstart/touchmove/touchend/touchcancel` 手势——单指拖拽旋转/漫游转视线、双指捏合缩放，`_touchTime` 抑制合成鼠标事件，`isTouch` 标记触屏。
+- `src/main.js`：新增 `initPanelToggle()` 与 `initTouchControls()`；触屏 `body.touch` 标记；漫游模式显示右下触摸键盘。
+- `index.html`：新增 `#panelToggle`（窄屏收起/展开参数面板按钮）与 `#touchPad`（前/后/左/右/升/降/疾跑 按钮）。
+- `css/style.css`：窄屏 ≤720px 面板默认收起并可由左上按钮开关，HUD 自动换行，底部提示触屏默认折叠，面板打开时隐藏触摸键盘，`#glcanvas` 设 `touch-action:none`、`overscroll-behavior:none`。
+- `tools/probe-mobile.py`：新增回归探针（390×844 DPR2、CDP 真实触摸事件）全部通过，输出 `review/screenshots/mobile-regression.png`。
+
+### 4. 文档与图集同步
+- `README.md`：版本行、操作表（触屏/提示折叠/手机窄屏）、必做表、目录结构（新增 `probe-mobile.py`、`demo-video-script.md`、新截图）、LOD geomorphing 表述更正、昼夜与移动端技术要点、版本记录。
+- `docs/screenshots/05-night.png` 与 `docs/defense/assets/05-night.png` 更新为 `shots/night-stars-v152.png`；新增 `07-mobile-night.png`、`08-hint-collapsed.png`；`02-overview-ui.png` 重生成显示新提示栏。
+- `docs/开题报告.md`、`docs/组内分工.md`、`docs/demo-script.md`、`docs/demo-video-script.md`、`docs/defense/defense.html`、`VERSION.txt` 同步三项改动与验证工具。
+
+### 5. 验证
+- `node --check src/*.js` 全部通过。
+- `python tools/probe-mobile.py` → **MOBILE REGRESSION ALL OK**（提示折叠、单指旋转、双指缩放、面板开关、漫游触摸键盘移动与转向、0 错误）。
+- 既有回归（`verify-equivalence.mjs`、`test-geomorph.mjs`、`probe-fly.py`、`probe-switches.py`）复跑通过。
+
 ## v1.5.2 提交版 — 2026-12-16（RECTIFICATION 整改）
 
 按 `RECTIFICATION.md` 完成代码正确性、文档一致性、测试证据与提交材料整改；组内分工真实信息与公网部署按主人要求暂缓、本次未操作。
