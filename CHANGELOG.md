@@ -34,7 +34,7 @@
 - 按 `docs/组内分工.md`（3 人）同步 `README.md` 第 8 节、`docs/开题报告.md` 第 6 节与答辩 deck 第 14 页（`docs/defense/defense.html`）：宗嘉宁（2406100334，地形生成与 LOD 核心，约 45%）、杨灿（2406100425，渲染/着色/水体光照，约 30%）、解佳芮（2406100310，漫游交互/界面/验证交付，约 25%）。
 
 ### 提交与公网部署（2026-12-17）
-- `docs/开题报告.md` 指导教师 → 王晓川。
+- `docs/开题报告.md` 指导教师 → 王晓川、吴晓群。
 - 上传 GitHub 仓库：<https://github.com/X1ngHe159/terrain-project>（`main` 分支，项目根目录为仓库根，含 `index.html`、`css/`、`src/`、`docs/`、`tools/`、`review/`、README/CHANGELOG/VERSION）。
 - 开启 GitHub Pages（`main` 分支根目录）：主页 <https://x1nghe159.github.io/terrain-project/>，答辩 deck <https://x1nghe159.github.io/terrain-project/docs/defense/defense.html>；README「公网访问」更新为同版地址，旧 traesite 地址保留为历史参考。
 
