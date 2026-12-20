@@ -59,9 +59,10 @@
 - D2 提交 zip：`terrain-project-v1.5.2-submit.zip`（源码 + README + CHANGELOG + VERSION + docs 含开题报告/引用与许可/licenses/defense/demo-script/screenshots + tools + 基准数据；剔除 `review/screenshots/` 调试图、`shots/`、`__pycache__` 与内部整改/审核文档）。
 - D3 新建 `docs/引用与许可.md` 与 `docs/licenses/CC-BY-4.0.txt`（Simplex 公有领域参考与修改说明、AP3 自写工具来源、Mapzen/Tilezen Terrain Tiles CC-BY 4.0 署名与修改说明）。
 - 暂缓项（未操作）：组内分工真实姓名/学号填写、公网部署更新。
+- 文档补充（2026-12-20）：`README.md` 新增第 7 节「踩过的坑（精选）」（山顶锯齿、水面锯齿），原第 7–10 节顺延为第 8–11 节；`review/screenshots/` 新增 `before-coast-zoom.png` 作为水线锯齿修复前对照；重新打包 `terrain-project-v1.5.2-submit.zip` 并推送 GitHub Pages。
 
 ### 组内分工同步（2026-12-16 补，2026-12-17 补学号）
-- 按 `docs/组内分工.md`（3 人）同步 `README.md` 第 8 节、`docs/开题报告.md` 第 6 节与答辩 deck 第 14 页（`docs/defense/defense.html`）：宗嘉宁（2406100334，地形生成与 LOD 核心，约 45%）、杨灿（2406100425，渲染/着色/水体光照，约 30%）、解佳芮（2406100310，漫游交互/界面/验证交付，约 25%）。
+- 按 `docs/组内分工.md`（3 人）同步 `README.md` 第 9 节、`docs/开题报告.md` 第 6 节与答辩 deck 第 14 页（`docs/defense/defense.html`）：宗嘉宁（2406100334，地形生成与 LOD 核心，约 45%）、杨灿（2406100425，渲染/着色/水体光照，约 30%）、解佳芮（2406100310，漫游交互/界面/验证交付，约 25%）。
 
 ### 提交与公网部署（2026-12-17）
 - `docs/开题报告.md` 指导教师 → 王晓川、吴晓群。

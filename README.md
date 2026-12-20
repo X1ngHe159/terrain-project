@@ -119,8 +119,8 @@ terrain-project-v1.5.2/
 - **近岸浪花（v1.4.5）**：按水平距岸距离 `waveShoreDist = depth/|∇depth|` 取 `shoreBand = 1−smoothstep(0.5,26,fd)`，叠加向岸推进的破碎浪线、浅水波峰破碎与远海白浪；噪声尺度 16m/5m 使中远距离成片可见；地图边界外侧屏蔽，避免方形白边。
 - **水线锯齿（v1.4.5）**：水面片元按双线性水深 `edge = smoothstep(0.02, 0.50, depth)` 做 alpha 羽化并开启混合，可见水线为平滑等值线而非地形三角网硬交线；高度图为 `R16F + LINEAR`。
 - **地形着色细节（v1.2）**：近距离（< 0.6×雾距）启用两段开销可控的增强——① **谷地 AO**：中心 + 四方向采样高度图（R16F 线性过滤纹理），比四周低则压暗环境光与漫反射，谷底不再均匀亮；② **细节微法线**：高频噪声有限差分扰动法线（雪面减半），近处地表不再「塑料感」。着色层新增岩壁水平层理条纹（±10% 正弦调制）、中海拔缓坡草斑、水线湿沙变暗；三者均用噪声扰动边界。
-- **山顶锯齿修复（v1.5.0）**：近景山脊上的 V 形「梳齿」并非高度场锯齿（node 探针确认脊线处高度/顶点坡度平滑），而是雪线与岩壁掩码在陡坡上的窄阈值带被亚像素采样：原 `snowMask = smoothstep(0.64,0.84,alt) × smoothstep(0.60,0.26,slope)` 在 5:1 陡坡上水平带宽只有 3–6m（≈1–2 像素），边界沿脊线两侧的坡向抖动形成齿。修复：雪带加宽至 `smoothstep(0.62,0.86,altB+n1*0.06) × smoothstep(0.90,0.46,slope)`（允许陡坡挂雪、减少沿脊线的空白断裂），岩壁带加宽至 `smoothstep(0.30,0.82,slope+n1*0.05)`，去掉高频 n2 对掩码的扰动；配合高度场降高频与 `smoothPeaks`，雪顶连成平滑雪帽。对比图：`shots/peak-close-before.png` → `shots/peak-close-a8.png`、`a8-ridge-zoom.png`。
-- **预制地形模板（v1.5.2 真实高程）**：`templates-data.js` 内嵌 4 个模板的 320×320 高程网格（Mapzen Terrarium z=6 瓦片离线采样；高度 uint16 LE 量化 `h = -0.30 + q·1.30/65535`、detail uint8；海 -0.30..-0.02、陆 0..1 经 gamma 映射、边缘盒式 falloff `edge=(0.045,0.11)` 平滑入海）；`templates.js` 提供 `height(u,v)`、`detail(u,v)`（由坡度/局部起伏导出）双线性采样，不依赖 DOM/网络，浏览器 `<script>`、Worker `importScripts`、Node vm 均可加载。`terrain.js` `_rawHeight` 模板分支**不做域扭曲**，直接取 `macro = height(u,v)`、`det = detail(u,v)·smoothstep(0,0.08,macro)`，再叠加很轻的程序化微纹理 `hTpl = clamp(macro + det·0.07·(reliefT − 0.08), −0.34, 1.0)`；权重 100% 时完全采用 `hTpl`（与真实地形一致），0% 退回纯噪声 `hBase`，中间为逐点线性混合 `h = hBase + (hTpl−hBase)·w`。`cacheKey`、Worker field 消息、`APP.regen`、`?template=`/`?tplw=` 全链路带 `template` / `templateWeight`。数据来源见第 10 节。
+- **山顶锯齿修复（v1.5.0）**：近景山脊上的 V 形「梳齿」并非高度场锯齿（node 探针确认脊线处高度/顶点坡度平滑），而是雪线与岩壁掩码在陡坡上的窄阈值带被亚像素采样：原 `snowMask = smoothstep(0.64,0.84,alt) × smoothstep(0.60,0.26,slope)` 在 5:1 陡坡上水平带宽只有 3–6m（≈1–2 像素），边界沿脊线两侧的坡向抖动形成齿。修复：雪带加宽至 `smoothstep(0.62,0.86,altB+n1*0.06) × smoothstep(0.90,0.46,slope)`（允许陡坡挂雪、减少沿脊线的空白断裂），岩壁带加宽至 `smoothstep(0.30,0.82,slope+n1*0.05)`，去掉高频 n2 对掩码的扰动；配合高度场降高频与 `smoothPeaks`，雪顶连成平滑雪帽。对比图：`review/screenshots/peak-close-before.png` → `review/screenshots/peak-close-a8.png`、`review/screenshots/a8-ridge-zoom.png`（排查过程见第 7 节）。
+- **预制地形模板（v1.5.2 真实高程）**：`templates-data.js` 内嵌 4 个模板的 320×320 高程网格（Mapzen Terrarium z=6 瓦片离线采样；高度 uint16 LE 量化 `h = -0.30 + q·1.30/65535`、detail uint8；海 -0.30..-0.02、陆 0..1 经 gamma 映射、边缘盒式 falloff `edge=(0.045,0.11)` 平滑入海）；`templates.js` 提供 `height(u,v)`、`detail(u,v)`（由坡度/局部起伏导出）双线性采样，不依赖 DOM/网络，浏览器 `<script>`、Worker `importScripts`、Node vm 均可加载。`terrain.js` `_rawHeight` 模板分支**不做域扭曲**，直接取 `macro = height(u,v)`、`det = detail(u,v)·smoothstep(0,0.08,macro)`，再叠加很轻的程序化微纹理 `hTpl = clamp(macro + det·0.07·(reliefT − 0.08), −0.34, 1.0)`；权重 100% 时完全采用 `hTpl`（与真实地形一致），0% 退回纯噪声 `hBase`，中间为逐点线性混合 `h = hBase + (hTpl−hBase)·w`。`cacheKey`、Worker field 消息、`APP.regen`、`?template=`/`?tplw=` 全链路带 `template` / `templateWeight`。数据来源见第 11 节。
 - **面板数值输入与延迟应用（v1.5.0 → v1.5.2）**：`FIELDS` 规格表统一声明每个参数的 min/max/step，`snapField` 把输入吸附到滑条步长网格；数字框非法或空串时标红且不写状态，失焦/回车恢复；滑条 `input` 事件同步刷新数字框与数值 span（不等防抖）。**v1.5.2 起面板改动只暂存**：`applyValue` 只更新控件与显示并 `markPending()`（橙色「重新生成地形」按钮 + 提示条），点击按钮才 `applyPending()`（`readPanel` → 水位/灯光即刻应用）后 `buildWorld()`；`APP.regen()`/`APP.setTemplate()` 等程序接口仍立即生效。
 - **按距离分级着色**：AO（5 次纹理采样）与微法线（3 次 vnoise）都包在 `dist < 0.6×fogFar` 分支内，远景直接跳过——瓶颈在片元，这一条把增强的代价限制在近景。
 - **雾**：`1 − exp(−pow(dist/fogFar·1.15, 2))`，颜色取天空地平线色，地形与水面共用同一公式，地平线不出缝。
@@ -193,7 +193,45 @@ terrain-project-v1.5.2/
 
 ---
 
-## 7. 已知问题 / 下一步（v1.4 → v1.5）
+## 7. 踩过的坑（精选）
+
+> 答辩/现场演示常被问到两个「看起来像 bug」的现象：山顶锯齿（梳齿）与水线锯齿。下面按「现象 → 排查 → 根因 → 修复 → 教训」记录，完整修复史见 `CHANGELOG.md`。
+
+### 7.1 山顶锯齿（雪线/山脊上的 V 形梳齿）
+
+- **现象**：近景雪线与山脊边缘出现一排细小的 V 形锯齿，像齿轮/梳齿（修复前：`review/screenshots/peak-close-before.png`）。
+- **排查过程**：
+  1. 先怀疑高度场高频噪声 → 用 `tools/probe-height.mjs` 打印脊线处的高度剖面与顶点坡度，确认**几何高度与坡度都是平滑的**；
+  2. 再怀疑法线 → 把法线差分窗口从 3.5×cell 放大到 6×cell 后，齿仍存在；
+  3. 把片元着色器临时改成只输出 `snowMask` 灰度（调试图）→ **齿在掩码里就出现了**；
+  4. 用 `?snow=220` 关掉雪 → 几何轮廓本身没有齿，确认**不是网格/高度场问题**。
+- **根因**：不是几何锯齿，而是**雪线/岩壁掩码的阈值带在陡坡上太窄**。原公式 `snowMask = smoothstep(0.64, 0.84, alt) × smoothstep(0.60, 0.26, slope)`：在 5:1 的陡坡上，沿高度方向的窄带投影到水平面只有 3–6 m（约 1–2 像素）；脊线两侧的坡向/高度在亚像素尺度抖动，采样结果便在脊线上抖成 V 形齿。岩壁掩码同样是一个窄阈值带，只是不如雪线抢眼。
+- **修复**：
+  - 雪带加宽并允许陡坡挂雪：`snowMask = smoothstep(0.62, 0.86, altB + n1*0.06) × smoothstep(0.90, 0.46, slope)`（`src/shaders.js`）；
+  - 岩壁带加宽为 `rockMask = smoothstep(0.30, 0.82, slope + n1*0.05)`，去掉高频 `n2` 对掩码的扰动；
+  - 配合高度场降高频（`_ridged` 5→4 层、`rid2`/`rid3` 降层与细化权重）与 `smoothPeaks` 低通、法线窗口 6×cell，雪顶连成平滑雪帽；
+  - 结果对照：`review/screenshots/peak-close-before.png` → `review/screenshots/peak-close-a8.png`、`review/screenshots/a8-ridge-zoom.png`。
+- **教训**：视觉锯齿未必是几何问题。先把「几何 / 法线 / 着色掩码」分离验证（探针 + 调试着色器），再改参数；窄阈值带在陡坡上等于亚像素锯齿。
+
+### 7.2 水面锯齿（岸线硬交线）
+
+- **现象**：水面与地形交界处呈波浪/阶梯状硬边，岸边线不是平滑等值线，而是沿地形三角面边界走的折线（修复前：`review/screenshots/before-coast-zoom.png`）。
+- **排查过程**：
+  1. 锯齿沿地形三角面边界走 → 判断是**水面平面（y=0）与高度场三角网硬相交**的交线走样，而不是水面法线/波浪问题；
+  2. 高度图纹理早期用 `R32F + NEAREST`，水深/近岸泡沫按 texel 块状采样，放大了锯齿 → 先改为 `R16F + LINEAR`（`src/terrain.js:579-580`），可见水线变平滑，但硬交线仍在；
+  3. 直接加密地形网格或对交线做裁剪成本高、且受动态 LOD 影响，不适合本项目；于是改从「可见边界」的判定方式入手。
+- **根因**：只要水面不透明，可见水线就由「水面几何面与地形三角网相交」的几何交线决定，交线必然随三角面边缘折线走；高度图的最近邻采样又让水深/浪花边缘呈块状，两者叠加成明显的锯齿。
+- **修复**：让水线由**平滑的水深标量场**决定，而不是几何交线：
+  - 片元着色器按双线性水深 `depth` 做 alpha 羽化：`edge = smoothstep(0.02, 0.50, depth)`（`src/shaders.js:498`）；
+  - 水面绘制开混合：`gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)`（`src/water.js:102-105`），使水线成为平滑等值线；
+  - 高度图 `R32F → R16F + LINEAR`（`src/terrain.js:579-580`），让水深采样连续；
+  - 近岸浪花带按水平距岸距离 `waveShoreDist = depth/|∇depth|` 分布，白色泡沫进一步盖住交界；地图边界外侧把 `waveShoreDist` 返回大值，避免方形水面边缘出现白边；
+  - 结果对照：`review/screenshots/before-coast-zoom.png` → `review/screenshots/w10-coast-zoom.png`、`review/screenshots/w10-shore.png`。
+- **教训**：硬交线类锯齿与其在几何上修（加密/裁剪），不如用 alpha 羽化把可见边界交给平滑标量场（水深等值线）；同时注意纹理过滤模式——`R32F` 不能线性过滤，会引入块状锯齿。
+
+---
+
+## 8. 已知问题 / 下一步（v1.4 → v1.5）
 
 1. ~~构建耗时 ~2.5s（页面冻结）~~：v1.4 移入 Web Worker、v1.4.1 升级为 **Worker 池并行**（`src/terrain-worker.js`，噪声按行分段 / 网格按块分段，K=核数-1 上限 4），滑条改为 `input` + 220ms 防抖，忙时只保留最新请求；生成期间旧场景持续渲染、进度条提示，完成后一帧内换装。**高度缩放走缓存快速路径**（seed/倍频程/基频不变时复用噪声原始场）。池化与单线程结果逐元素一致。
 2. **岩壁近观仍有低频台阶感**：cell ≈ 1.56m 已较细，但贴脸看岩壁仍有插值棱面；可加法线贴图或按高度图预计算坡向细节。
@@ -208,7 +246,7 @@ terrain-project-v1.5.2/
 
 ---
 
-## 8. 组内分工（3 人）
+## 9. 组内分工（3 人）
 
 完整说明见 `docs/组内分工.md`（姓名、学号、负责文件、工作量占比、答辩主讲题与共同工作）；下表为摘要：
 
@@ -222,8 +260,9 @@ terrain-project-v1.5.2/
 
 ---
 
-## 9. 版本记录
+## 10. 版本记录
 
+- **提交版文档补充**（2026-12-20）：README 新增第 7 节「踩过的坑（精选）」（山顶锯齿、水面锯齿），原第 7–10 节顺延为第 8–11 节；对比图改用随包 `review/screenshots/` 路径；其余内容与提交 zip 一致。
 - **v1.5.2 追加更新**（2026-12-17）：① **夜间星空哈希化**：`src/shaders.js` 新增 `hash31` / `starLayer`，`SKY_FS` 用三层方向哈希生成程序化星点（260 / 260+offset / 460 尺度，不同密度、尺寸、色温、闪烁），`src/main.js` 中 `uNight = 1 − smoothstep(0.02, 0.30, dayK)` 平滑渐显（替换原 `dayK<0.35 ? 1 : 0` 硬切），星点贴地平线 `smoothstep(0,0.010,dir.y)` 淡出；② **操作提示可折叠**：`index.html` 新增 `#hintBar` / `#hintToggle`，`css/style.css` 折叠样式，`main.js` `initHintToggle()` 记忆 `localStorage['terrain.hintCollapsed']`（触屏默认折叠、桌面默认展开），提示文案补充双指缩放与手机操作；③ **移动端触控交互**：`camera.js` 新增 touchstart/move/end/cancel（单指轨道旋转/漫游转视线、双指捏合缩放、`_touchTime` 防合成鼠标事件），`main.js` 新增 `initPanelToggle()` / `initTouchControls()`，`index.html` 新增 `#panelToggle` 与 `#touchPad` 触摸键盘，CSS 窄屏响应式（≤720px 面板收起、HUD 换行、触摸键盘显示/隐藏、`touch-action:none`）；④ **验证**：新增 `tools/probe-mobile.py`（390×844 DPR2、CDP 真实触摸事件）全部通过（提示折叠、单指旋转、双指缩放、漫游触摸键盘 W 移动 + 拖拽转向、面板开关、0 错误）；`node --check src/*.js` 全部通过；更新夜景图集 `docs/screenshots/05-night.png`、`docs/defense/assets/05-night.png` 并新增 `07-mobile-night.png`、`08-hint-collapsed.png`。详见 `CHANGELOG.md`。
 - **v1.5.2 提交版**（2026-12-16）：按 `RECTIFICATION.md` 逐项整改——**A1** geomorphing 形变目标改为粗一级网格**实际三角面**重心插值（`coarseMeshHeight` + `test-geomorph.mjs`，最大偏差 1.6e-5 以内、旧直采目标约 11.7 m）；**A2** `APP.setReflection(false)` 只关反射通道、水面保留，新增 `APP.setWater` 与面板「水面 / 水面倒影」复选框；**A3** HUD FPS 改用原始帧时间计算；**C4** 补真 GPU 基准（`tools/bench-gpu.py`，RTX 4070 Laptop，`review/bench-gpu.json`）；**C1/C2/C3** 回归补测（`probe-fly.py` 19 项、`test-geomorph.mjs` 4 组、`probe-switches.py` 开关矩阵）；**C5** 手动回归截图留档（`tools/capture-c5.py` → `review/screenshots/c5-*.png`）；**B1–B8** 文档统一（法线 6×cell、R16F+LINEAR、三角形口径、延迟生效表述、雾距 2610、真实 GPU 数据、章节收紧为 Ch10+Ch8、引用补全）；**D1–D3** 新增 `docs/开题报告.md`、`docs/引用与许可.md` 与干净源码 zip。详见 `CHANGELOG.md`。
 - **v1.5.2**（2026-12-16）：模板改用真实高程数据（Mapzen/AWS Terrain Tiles Terrarium z=6，320×320，`src/templates-data.js` + 重写 `src/templates.js` + `tools/fetch-dem.py`）；`terrain.js` 模板分支去掉域扭曲、噪声微纹理幅度 0.26→0.07 并 clamp 到 [−0.34, 1.0]，权重 100% 时地形与现实一致；面板改动改为**延迟生效**（只暂存 + 提示，点击「重新生成地形」后重建/应用，按钮橙色高亮；`APP.regen`/URL 仍立即生效）；Worker / Node 工具加载 `templates-data.js`（`importScripts` 顺序、vm 注入 `atob`/`Buffer`）；文档升级。详见 `CHANGELOG.md`。
@@ -242,7 +281,7 @@ terrain-project-v1.5.2/
 - v1.0（2026-12-05）：重写渲染与地形管线，冻结给组内评审。
 - v0.1（AP-TEAM 交接版）：原型，水面仅 alpha 混合、昼夜仅手动滑杆、LOD 只有空骨架。
 
-## 10. 许可 / 引用
+## 11. 许可 / 引用
 
 本项目为课程作业，除下列引用外，代码与 GLSL 为组内自写（完整来源、链接与修改说明见随包 `docs/引用与许可.md`）：
 
